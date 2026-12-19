@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -329,6 +330,13 @@ _SIGNAL_FIELDS: dict[str, dict[str, str]] = {
 }
 
 
+_SIGNAL_PATHS = {
+    field_name: f"model.signals.{signal}.{option}"
+    for signal, fields in _SIGNAL_FIELDS.items()
+    for option, field_name in fields.items()
+}
+
+
 def _is_drift_mode(value: str) -> TypeGuard[DriftMode]:
     return value in _VALID_DRIFT_MODES
 
@@ -366,18 +374,52 @@ def find_codeowners_path(repo_root: Path) -> Path:
     return repo_root / _DEFAULT_CODEOWNERS_PATH
 
 
+class _ConfigKeyError(ValueError):
+    def __init__(self, key: str, message: str) -> None:
+        super().__init__(message)
+        self.key = key
+
+
+def _key_location(text: str, path: str) -> str:
+    """Look up the source line only when reporting an invalid setting."""
+    node = yaml.compose(text, Loader=yaml.SafeLoader)
+    while isinstance(node, yaml.MappingNode):
+        name, _, rest = path.partition(".")
+        for key, value in reversed(node.value):
+            if key.value == path:
+                return f" (line {key.start_mark.line + 1})"
+            if key.value == name:
+                node, path = value, rest
+                break
+        else:
+            break
+    return ""
+
+
 def load_config(repo_root: Path | None = None) -> Config:
     """Load configuration, merging the YAML file with defaults and env overrides."""
     config_path = _resolve_config_path(repo_root)
     if not config_path.exists():
         return _apply_env_overrides(Config())
-    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    text = config_path.read_text(encoding="utf-8")
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        location = f" at {mark.line + 1}:{mark.column + 1}" if mark else ""
+        msg = f"Invalid YAML{location}: {getattr(exc, 'problem', None) or 'cannot parse config'}"
+        raise ValueError(msg) from exc
     if raw is None:
         return _apply_env_overrides(Config())
     if not isinstance(raw, dict):
         msg = f"Invalid checkowners config: expected a YAML mapping, got {type(raw).__name__}"
         raise ValueError(msg)
-    return _apply_env_overrides(_merge_config(_normalize_config(_require_mapping(raw, "config"))))
+    try:
+        config = _merge_config(_normalize_config(_require_mapping(raw, "config")))
+    except _ConfigKeyError as exc:
+        msg = f"{exc}{_key_location(text, exc.key)}"
+        raise ValueError(msg) from exc
+    return _apply_env_overrides(config)
 
 
 def _resolve_config_path(repo_root: Path | None) -> Path:
@@ -412,7 +454,7 @@ def _reject_unknown_keys(block: dict[str, Any], allowed: frozenset[str], prefix:
             continue
         name = f"{prefix}.{key}" if prefix else key
         msg = f"Unsupported checkowners config key: {name}"
-        raise ValueError(msg)
+        raise _ConfigKeyError(name, msg)
 
 
 def _is_int(value: object) -> bool:
@@ -473,8 +515,6 @@ def _translate_analysis(analysis: object, bots: object) -> dict[str, Any] | None
     section = dict(_require_mapping(analysis, "analysis")) if analysis is not None else {}
     if analysis is not None:
         _reject_unknown_keys(section, _ALLOWED_ANALYSIS, "analysis")
-        if "lookback_days" in section:
-            _parse_lookback(section["lookback_days"])
     if bots is not None:
         bot_section = _require_mapping(bots, "bots")
         _reject_unknown_keys(bot_section, _ALLOWED_BOTS, "bots")
@@ -576,8 +616,8 @@ def _build_analysis_config(data: dict[str, Any]) -> AnalysisConfig:
 def _parse_lookback(value: object) -> LookbackDays:
     if value == "adaptive":
         return "adaptive"
-    if isinstance(value, bool) or not isinstance(value, int):
-        msg = "analysis.lookback_days must be an integer or 'adaptive'"
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        msg = "analysis.lookback_days must be a positive integer or 'adaptive'"
         raise ValueError(msg)
     return value
 
@@ -601,6 +641,24 @@ def _require_positive_int(value: object, key: str) -> int:
         msg = f"{key} must be a positive integer"
         raise ValueError(msg)
     return value
+
+
+def _require_fraction(value: object, key: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not 0 <= value <= 1:
+        msg = f"{key} must be a number in [0, 1]"
+        raise ValueError(msg)
+    return float(value)
+
+
+def _require_weight(value: object, key: str) -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not 0 <= value <= sys.float_info.max
+    ):
+        msg = f"{key} must be a finite non-negative number"
+        raise ValueError(msg)
+    return float(value)
 
 
 def _build_policy_config(data: dict[str, Any]) -> PolicyConfig:
@@ -1164,9 +1222,9 @@ def _truck_factors(value: object, _key: str) -> tuple[float, float, float]:
 _ANALYSIS_KEYS: tuple[_Key, ...] = (
     _Key("lookback_days", _lookback),
     _Key("review_lookback_days", _require_positive_int),
-    _Key("min_commits", _as_int),
-    _Key("top_n_owners", _as_int),
-    _Key("confidence_threshold", _as_float),
+    _Key("min_commits", _require_positive_int),
+    _Key("top_n_owners", _require_positive_int),
+    _Key("confidence_threshold", _require_fraction),
     _Key("respect_gitattributes", _as_bool),
     _Key("max_runtime_seconds", _require_positive_int),
     _Key("max_git_workers", _require_positive_int),
@@ -1182,24 +1240,24 @@ _QUALIFICATION_KEYS: tuple[_Key, ...] = (
             f"one of {sorted(_VALID_QUALIFICATION_STRATEGIES)}",
         ),
     ),
-    _Key("min_commits", _as_int),
-    _Key("strong_blame_override", _as_float),
+    _Key("min_commits", _require_positive_int),
+    _Key("strong_blame_override", _require_fraction),
 )
 _SCORING_KEYS: tuple[_Key, ...] = (
     _Key("recency_strategy", _recency_strategy),
-    _Key("recency_half_life_days", _as_int),
+    _Key("recency_half_life_days", _require_positive_int),
     _Key("recency_half_life_floor_days", _require_positive_int),
     _Key("recency_half_life_ceiling_days", _require_positive_int),
-    _Key("recency_weight", _as_float),
-    _Key("frequency_weight", _as_float),
-    _Key("blame_weight", _as_float),
-    _Key("review_weight", _as_float),
-    _Key("change_survival_weight", _as_float),
-    _Key("recency_reliability", _as_float),
-    _Key("frequency_reliability", _as_float),
-    _Key("blame_reliability", _as_float),
-    _Key("review_reliability", _as_float),
-    _Key("change_survival_reliability", _as_float),
+    _Key("recency_weight", _require_weight),
+    _Key("frequency_weight", _require_weight),
+    _Key("blame_weight", _require_weight),
+    _Key("review_weight", _require_weight),
+    _Key("change_survival_weight", _require_weight),
+    _Key("recency_reliability", _require_fraction),
+    _Key("frequency_reliability", _require_fraction),
+    _Key("blame_reliability", _require_fraction),
+    _Key("review_reliability", _require_fraction),
+    _Key("change_survival_reliability", _require_fraction),
 )
 _DECAY_KEYS: tuple[_Key, ...] = (
     _Key("threshold_days", _as_int),
@@ -1265,7 +1323,11 @@ def _section(
     for key in keys:
         if key.name not in data:
             continue
-        kwargs[key.field or key.name] = key.read(data[key.name], f"{prefix}.{key.name}")
+        path = _SIGNAL_PATHS[key.name] if prefix == "scoring" else f"{prefix}.{key.name}"
+        try:
+            kwargs[key.field or key.name] = key.read(data[key.name], path)
+        except ValueError as exc:
+            raise _ConfigKeyError(path, str(exc)) from exc
     return cls(**kwargs)
 
 

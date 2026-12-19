@@ -8,6 +8,14 @@ Each dated heading is the UTC calendar day that version was published to PyPI. `
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Invalid analysis limits, qualification thresholds, signal weights, reliabilities and recency half-lives now exit 2 instead of silently changing results.
+
+### Fixed
+
+- Report the line for unknown configuration keys and exit 2 with a line and column for malformed YAML.
+
 Patch releases stay on the 0.7.x line.
 
 ## [0.7.0] - 2026-11-01

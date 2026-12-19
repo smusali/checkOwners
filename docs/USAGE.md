@@ -86,11 +86,18 @@ evicted oldest first above 256 MiB together.
 ## Configuration
 
 `.github/checkowners.yml`, every field optional, defaults shown. An unknown
-key exits 2 and names the line.
+key exits 2 and names the line. YAML syntax errors exit 2 and show the
+line and column where parsing failed.
+
+Use positive integers for `lookback_days`, `top_n_owners`, both `min_commits`
+settings and recency `half_life_days`. Use `lookback_days: adaptive` for
+all history. `confidence_threshold`, `strong_blame_override` and signal
+reliabilities range from 0 to 1 inclusive. Signal weights are relative,
+finite and non-negative. A weight of 0 disables that signal's contribution.
 
 ```yaml
 analysis:
-  lookback_days: 365          # integer days, or adaptive for all history
+  lookback_days: 365          # positive integer days, or adaptive for all history
   review_lookback_days: 365   # positive integer; omit to follow lookback_days
   min_commits: 1
   top_n_owners: 3

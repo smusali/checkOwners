@@ -5,14 +5,77 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
+from hypothesis import given
+from hypothesis import strategies as st
 
 from checkowners.config import (
+    _ANALYSIS_KEYS,
+    _QUALIFICATION_KEYS,
+    _SCORING_KEYS,
     load_config,
 )
 from tests.test_config import (
     _write_config,
 )
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("analysis", "lookback_days", "-5"),
+        ("analysis", "lookback_days", "0"),
+        ("analysis", "min_commits", "0"),
+        ("analysis", "top_n_owners", "-1"),
+        ("analysis", "top_n_owners", "true"),
+        ("analysis", "confidence_threshold", "7"),
+        ("analysis", "confidence_threshold", ".nan"),
+        ("qualification", "min_commits", "1.5"),
+        ("qualification", "strong_blame_override", "-0.1"),
+    ],
+)
+def test_invalid_range_names_the_key_and_line(
+    tmp_path: Path, section: str, key: str, value: str
+) -> None:
+    root = _write_config(tmp_path, f"# settings\n{section}:\n  {key}: {value}\n")
+    with pytest.raises(ValueError, match="line 3") as error:
+        load_config(repo_root=root)
+    assert f"{section}.{key}" in str(error.value)
+
+
+@pytest.mark.parametrize("signal", ["recency", "frequency", "blame", "reviews", "change_survival"])
+@pytest.mark.parametrize(
+    ("key", "value"), [("weight", "-1"), ("weight", ".inf"), ("reliability", "2")]
+)
+def test_invalid_signal_names_the_yaml_key(
+    tmp_path: Path, signal: str, key: str, value: str
+) -> None:
+    root = _write_config(tmp_path, f"model:\n  signals:\n    {signal}:\n      {key}: {value}\n")
+    with pytest.raises(ValueError, match="line 4") as error:
+        load_config(repo_root=root)
+    assert f"model.signals.{signal}.{key}" in str(error.value)
+
+
+@given(st.integers(max_value=-1))
+def test_numeric_settings_reject_negative_values(value: int) -> None:
+    for key in (*_ANALYSIS_KEYS, *_QUALIFICATION_KEYS, *_SCORING_KEYS):
+        if key.name in {"respect_gitattributes", "follow_renames", "strategy", "recency_strategy"}:
+            continue
+        with pytest.raises(ValueError, match=key.name):
+            key.read(value, key.name)
+
+
+def test_score_bounds_and_relative_weights_are_valid(tmp_path: Path) -> None:
+    root = _write_config(
+        tmp_path,
+        "analysis: {confidence_threshold: 0, lookback_days: adaptive}\n"
+        "qualification: {strong_blame_override: 1}\n"
+        "model: {signals: {reviews: {weight: 2, reliability: 0}}}\n",
+    )
+    config = load_config(repo_root=root)
+    assert config.analysis.confidence_threshold == 0
+    assert config.qualification.strong_blame_override == 1
+    assert config.scoring.review_weight == 2
+    assert config.scoring.review_reliability == 0
 
 
 def test_rename_similarity_stays_between_1_and_100(tmp_path: Path) -> None:
@@ -36,7 +99,7 @@ def test_rename_similarity_stays_between_1_and_100(tmp_path: Path) -> None:
 
 def test_load_config_invalid_yaml(tmp_path: Path) -> None:
     root = _write_config(tmp_path, "[[[invalid yaml")
-    with pytest.raises(yaml.YAMLError):
+    with pytest.raises(ValueError, match="Invalid YAML at 1:16"):
         load_config(repo_root=root)
 
 

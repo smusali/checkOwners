@@ -66,6 +66,12 @@ has to name accounts.
 Yes. checkOwners reads `.github/CODEOWNERS`, `CODEOWNERS`, and
 `docs/CODEOWNERS`, in that order, and writes back to whichever it found.
 
+## Which encoding does CODEOWNERS use?
+
+Save the file as UTF-8. A leading byte order mark (BOM) is optional. If the
+file contains invalid UTF-8, the error gives the zero-based byte offset in the
+original file and the line number, starting at 1.
+
 ## Where is the cache?
 
 `~/.checkowners`, or `%USERPROFILE%\.checkowners` on Windows. Set

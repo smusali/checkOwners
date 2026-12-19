@@ -29,7 +29,13 @@ from checkowners.models import (
     OwnershipEvidence,
     OwnershipMap,
 )
-from checkowners.patterns import CodeownersRule, match_path, parse_rules, pattern_matches
+from checkowners.patterns import (
+    CodeownersRule,
+    match_path,
+    parse_rules,
+    pattern_matches,
+    read_codeowners,
+)
 from checkowners.scoring import Contribution, frequency_prior_for, score_owners
 
 ImplementedDialect = Literal["github", "gitlab"]
@@ -388,7 +394,7 @@ def reconcile_layers(
 ) -> tuple[LayeredOwnership, ...]:
     threshold = config.analysis.confidence_threshold
     global_path = find_codeowners_path(root)
-    global_rules = parse_rules(_read_text(global_path)) if global_path.is_file() else ()
+    global_rules = _optional_rules(global_path) if global_path.is_file() else ()
     owners_files = _owners_files(root)
     nested = _nested_codeowners(root, global_path)
     observed_by_dir: dict[str, list[str]] = {}
@@ -533,7 +539,7 @@ def _nested_codeowners(
         if global_resolved is not None and path.resolve() == global_resolved:
             continue
         directory = "." if path.parent == root else path.parent.relative_to(root).as_posix()
-        rows.append((directory, parse_rules(_read_text(path))))
+        rows.append((directory, _optional_rules(path)))
     return tuple(rows)
 
 
@@ -598,6 +604,13 @@ def _read_owners_file(path: Path) -> tuple[str, ...]:
         if token.startswith("@") or "@" in token:
             owners.append(token)
     return tuple(owners)
+
+
+def _optional_rules(path: Path) -> tuple[CodeownersRule, ...]:
+    try:
+        return parse_rules(read_codeowners(path))
+    except OSError:
+        return ()
 
 
 def _read_text(path: Path) -> str:

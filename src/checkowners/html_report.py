@@ -23,7 +23,7 @@ from checkowners.models import (
     OwnerEntry,
     OwnershipMap,
 )
-from checkowners.patterns import CodeownersRule, matching_rules, parse_rules
+from checkowners.patterns import CodeownersRule, matching_rules, parse_rules, read_codeowners
 from checkowners.privacy import KNOWLEDGE_RISK_NOTICE, sanitize
 from checkowners.risk import RiskEntry, RiskReport
 from checkowners.storage import repository_identity
@@ -124,7 +124,7 @@ def build_document(
     """Return the report document for `ownership` and the already-computed results."""
     loaded = config
     codeowners_path = find_codeowners_path(repo_root)
-    text = codeowners_path.read_text(encoding="utf-8") if codeowners_path.is_file() else ""
+    text = read_codeowners(codeowners_path) if codeowners_path.is_file() else ""
     rules = parse_rules(text) if text else ()
     tiers = {entry.path: entry.tier for entry in risk.entries}
     files = tuple(_report_file(path, ownership, tiers, rules) for path in ownership.paths)

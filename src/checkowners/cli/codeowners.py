@@ -86,6 +86,7 @@ from checkowners.models import (
 from checkowners.patterns import (
     matching_rules,
     parse_rules,
+    read_codeowners,
 )
 from checkowners.policy import (
     blocking_findings,
@@ -241,7 +242,7 @@ def explain_path(
     if not codeowners_path.exists():
         console.print(f"[red]No CODEOWNERS file found at {codeowners_path}.[/red]")
         exit_with(ExitCode.CONFIG)
-    rules = parse_rules(codeowners_path.read_text(encoding="utf-8"))
+    rules = parse_rules(read_codeowners(codeowners_path))
     matches = matching_rules(rules, path)
     winner = matches[-1] if matches else None
     if json_output:

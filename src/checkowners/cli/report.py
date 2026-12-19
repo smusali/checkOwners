@@ -98,7 +98,7 @@ from checkowners.identity import (
     revert_merge,
     save_identity_graph,
 )
-from checkowners.patterns import parse_rules
+from checkowners.patterns import parse_rules, read_codeowners
 from checkowners.risk import (
     assess_risk,
     detect_decay,
@@ -437,7 +437,7 @@ def report(
     repo_root = Path.cwd()
     ownership = _load_or_analyze(config, repo_root)
     codeowners_path = find_codeowners_path(repo_root)
-    text = codeowners_path.read_text(encoding="utf-8") if codeowners_path.is_file() else ""
+    text = read_codeowners(codeowners_path) if codeowners_path.is_file() else ""
     rules = parse_rules(text) if text else ()
     drift = detect_drift(repo_root, ownership, config, codeowners_path=codeowners_path)
     try:

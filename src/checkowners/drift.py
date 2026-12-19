@@ -58,6 +58,7 @@ from checkowners.patterns import (
     match_path,
     matching_rules,
     pattern_matches,
+    read_codeowners,
     rules_with_source,
 )
 from checkowners.payloads import (
@@ -128,7 +129,7 @@ def detect_drift(
 def _load_rules(codeowners_path: Path) -> tuple[CodeownersRule, ...]:
     if not codeowners_path.exists():
         return ()
-    return rules_with_source(codeowners_path.read_text(encoding="utf-8"))
+    return rules_with_source(read_codeowners(codeowners_path))
 
 
 def _tracked_files(repo_root: Path) -> tuple[str, ...]:

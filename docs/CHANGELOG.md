@@ -10,6 +10,10 @@ Each dated heading is the UTC calendar day that version was published to PyPI. `
 
 Patch releases stay on the 0.7.x line.
 
+### Fixed
+
+- Read CODEOWNERS with or without a UTF-8 BOM and report the byte offset and line of invalid UTF-8.
+
 ## [0.7.0] - 2026-11-01
 
 Ownership risk, audit, scale, and validation.

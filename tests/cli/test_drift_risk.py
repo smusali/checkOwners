@@ -102,6 +102,25 @@ def test_trends_can_name_the_ownership_metric_beside_its_own(cli: Cli) -> None:
     assert "compared_to" not in plain
 
 
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("analysis: [1,2\n", "2:1"),
+        ("analysis:\n  lookback_dayz: 30\n", "analysis.lookback_dayz (line 2)"),
+        ("analysis:\n  lookback_days: -5\n", "positive integer or 'adaptive' (line 2)"),
+        ("analysis:\n  confidence_threshold: 7\n", "[0, 1] (line 2)"),
+    ],
+)
+def test_drift_rejects_invalid_config(cli: Cli, content: str, expected: str) -> None:
+    cli.codeowners(_STALE)
+    config = cli.repo.path / ".github" / "checkowners.yml"
+    config.write_text(content, encoding="utf-8")
+    result = cli.run("drift")
+    assert result.exit_code == 2
+    assert expected in result.output
+    assert "Traceback" not in result.output
+
+
 def test_policy_decides_whether_drift_blocks(cli: Cli) -> None:
     cli.codeowners(_STALE)
     config = cli.repo.path / ".github" / "checkowners.yml"

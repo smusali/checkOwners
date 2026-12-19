@@ -4,6 +4,12 @@
 
 `@v0` tracks the latest 0.x. `@v0.7` tracks 0.7.x. `@v0.6` stays on 0.6.x. `@v0.7.0` is the pin.
 
+## Why does drift exit 2 with my old configuration?
+
+A zero or negative `analysis.lookback_days` can hide changes by excluding
+history. Set it to a positive day count or `adaptive` for all history.
+Check the key and line in the error against the [configuration ranges](USAGE.md#configuration).
+
 ## Does checkOwners need a GitHub token?
 
 No. The inference is pure git and runs offline. A token only adds three

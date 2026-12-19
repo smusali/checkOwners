@@ -16,7 +16,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from checkowners.patterns import gitlab_section, split_escaped, strip_inline_comment
+from checkowners.patterns import (
+    gitlab_section,
+    read_codeowners,
+    split_escaped,
+    strip_inline_comment,
+)
 
 _DEFAULT_CODEOWNERS_PATH = ".github/CODEOWNERS"
 SyntaxClass = Literal["negation", "brackets", "malformed_owner"]
@@ -44,7 +49,7 @@ def validate_codeowners(
     target = codeowners_path or (repo_root / _DEFAULT_CODEOWNERS_PATH)
     if not target.exists():
         return [ValidationFinding(line_number=0, line="", message="CODEOWNERS file not found")]
-    content = target.read_text(encoding="utf-8")
+    content = read_codeowners(target)
     return _validate_lines(content, dialect=dialect)
 
 

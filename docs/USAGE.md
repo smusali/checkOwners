@@ -83,6 +83,9 @@ evicted oldest first above 256 MiB together.
 
 `graph`, `topology`, and `onboard` need the `graph` extra.
 
+CODEOWNERS files must use UTF-8. A leading byte order mark is ignored.
+An invalid byte sequence is a configuration error (exit 2).
+
 ## Configuration
 
 `.github/checkowners.yml`, every field optional, defaults shown. An unknown

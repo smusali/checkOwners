@@ -18,6 +18,7 @@ from checkowners.patterns import (
     match_path,
     parse_rules,
     pattern_matches,
+    read_codeowners,
     rules_with_source,
     strip_inline_comment,
 )
@@ -415,3 +416,9 @@ def test_trailing_slash_matches_directory_contents(child: str, nested: str) -> N
     assert pattern_matches("dir/", f"dir/{child}/{nested}")
     assert pattern_matches("dir/", f"dir2/{child}") is False
     assert pattern_matches("dir/", "dir") is False
+
+
+def test_read_codeowners_keeps_embedded_bom_and_normalizes_newlines(tmp_path: Path) -> None:
+    path = tmp_path / "CODEOWNERS"
+    path.write_bytes("\ufeff# header\r\nsrc/\ufefffile @alice\r* @bob\n".encode())
+    assert read_codeowners(path) == "# header\nsrc/\ufefffile @alice\n* @bob\n"

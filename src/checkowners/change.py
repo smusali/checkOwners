@@ -29,7 +29,7 @@ from checkowners.models import (
     OwnershipMap,
     PathOwnership,
 )
-from checkowners.patterns import CodeownersRule, match_path, parse_rules
+from checkowners.patterns import CodeownersRule, match_path, parse_rules, read_codeowners
 from checkowners.privacy import is_excluded
 from checkowners.suggest import BalanceReport, ReviewLoad, analyze_balance
 
@@ -489,7 +489,7 @@ def _rules(repo_root: Path) -> tuple[CodeownersRule, ...]:
     path = find_codeowners_path(repo_root)
     if not path.is_file():
         return ()
-    return parse_rules(path.read_text(encoding="utf-8"))
+    return parse_rules(read_codeowners(path))
 
 
 def _signal_scores(entry: OwnerEntry) -> dict[str, float]:

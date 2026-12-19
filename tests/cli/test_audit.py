@@ -73,6 +73,31 @@ def test_validate_accepts_a_well_formed_file(cli: Cli) -> None:
     assert payload.rows("errors") == []
 
 
+@pytest.mark.parametrize("prefix", ["", "# Owners file\n"])
+def test_codeowners_accepts_a_leading_bom(cli: Cli, prefix: str) -> None:
+    cli.codeowners("\ufeff" + prefix + _OWNED)
+    assert cli.run("validate").exit_code == 0
+    winner = cli.json("explain-path", "src/app.py").child("winner")
+    assert winner.text("pattern") == "*"
+    assert winner.strings("owners") == ["@alice"]
+
+
+@pytest.mark.parametrize(
+    "args", [("validate",), ("audit",), ("drift",), ("explain-path", "src/app.py")]
+)
+def test_invalid_utf8_reports_the_original_byte_offset_and_line(
+    cli: Cli, args: tuple[str, ...]
+) -> None:
+    prefix = "\ufeff# café\r\n".encode()
+    cli.codeowners("").write_bytes(prefix + b"\xff bad\n")
+    result = cli.run("--offline", *args)
+    assert result.exit_code == 2
+    # Rich can wrap a long repository path in the middle of the filename.
+    assert "CODEOWNERS" in "".join(result.output.splitlines())
+    assert f"Invalid UTF-8 at byte offset {len(prefix)} (line 2)" in result.output
+    assert "Traceback" not in result.output
+
+
 def test_validate_reports_a_syntax_error(cli: Cli) -> None:
     cli.codeowners("!build @alice\n")
     result = cli.run("validate")

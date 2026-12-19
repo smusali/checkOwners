@@ -34,6 +34,7 @@ from checkowners.patterns import (
     marker_layout,
     parse_rules,
     pattern_matches,
+    read_codeowners,
     rules_with_source,
 )
 from checkowners.providers import require_dialect
@@ -184,7 +185,7 @@ def _read_existing(target: Path) -> str:
     if not target.exists():
         return ""
     try:
-        return target.read_text(encoding="utf-8")
+        return read_codeowners(target)
     except OSError as exc:
         msg = f"Could not read {target}: {exc}"
         raise CodeownersGenerateError(msg) from None
@@ -217,7 +218,7 @@ def _assemble_hybrid(header: str, manual: str, body: str, order: BlockOrder) -> 
 def ensure_overwrite_safe(target: Path, header: str, *, force: bool) -> None:
     if force or not target.exists():
         return
-    existing = target.read_text(encoding="utf-8")
+    existing = read_codeowners(target)
     if header and header in existing:
         return
     msg = (

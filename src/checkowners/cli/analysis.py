@@ -99,6 +99,7 @@ from checkowners.models import (
 from checkowners.patterns import (
     matching_rules,
     parse_rules,
+    read_codeowners,
 )
 from checkowners.privacy import (
     exclude_contributors,
@@ -655,7 +656,7 @@ def _declared_owners(repo_root: Path, target: str) -> tuple[str, ...]:
     codeowners_path = find_codeowners_path(repo_root)
     if not codeowners_path.exists():
         return ()
-    rules = parse_rules(codeowners_path.read_text(encoding="utf-8"))
+    rules = parse_rules(read_codeowners(codeowners_path))
     matches = matching_rules(rules, target)
     if not matches:
         return ()

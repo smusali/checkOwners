@@ -92,7 +92,8 @@ def test_invalid_utf8_reports_the_original_byte_offset_and_line(
     cli.codeowners("").write_bytes(prefix + b"\xff bad\n")
     result = cli.run("--offline", *args)
     assert result.exit_code == 2
-    assert "CODEOWNERS" in result.output
+    # Rich can wrap a long repository path in the middle of the filename.
+    assert "CODEOWNERS" in "".join(result.output.splitlines())
     assert f"Invalid UTF-8 at byte offset {len(prefix)} (line 2)" in result.output
     assert "Traceback" not in result.output
 

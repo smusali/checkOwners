@@ -40,7 +40,9 @@ Global flags go before the command name, as in `checkowners --allow-stale risk`:
 - `--offline` makes no network call.
 - `--as-of ISO8601` fixes the instant recency and decay are scored against.
 - `--redact-emails` replaces addresses in output with stable tokens.
-- `--diff-only SPEC` limits read-only analysis to the paths a diff touched.
+- `--diff-only SPEC` scopes commands such as `analyze` to the paths a diff touched.
+  `checkowners --diff-only SPEC` runs the same repository-wide checks as
+  `checkowners --diff-only SPEC audit`.
 - `--exit-zero` turns exit 3 into 0 after the report is printed.
 - `--fail-on-incomplete` exits 3 when run completeness is below 1.
 - `--verbose` prints blame cache hits and misses.
@@ -68,7 +70,7 @@ evicted oldest first above 256 MiB together.
 | `baseline create` | Write an accepted-findings file so later runs fail only on new findings |
 | `sync` | Open a pull request proposing CODEOWNERS changes. `--commit` commits locally |
 | `risk` | Rank paths by composite knowledge risk |
-| `qualified-owners [PATH] [--all]` | Per-path qualified owner count with candidate backup reviewers |
+| `qualified-owners PATH` or `qualified-owners --all` | Per-path qualified owner count with candidate backup reviewers |
 | `simulate --remove @alice` | What breaks when those people leave, from the cached map |
 | `suggest` | Recommend a reviewer from expertise and current load. `--diff` and `--pr` scope it to a change |
 | `diff SPEC` | Ownership impact for the paths changed in `base...head` |
@@ -312,8 +314,9 @@ review rather than reported as `changed`.
 | 4 | Git or GitHub integration failure |
 
 Every command uses these, and any non-zero status fails a CI step.
-`--exit-zero` turns 3 into 0 after the report is printed, and
-`--fail-on-drift` or `--no-fail-on-drift` forces `policy.drift.fail` for one run.
+`--exit-zero` turns 3 into 0 after the report is printed.
+Only the `github-action` subcommand accepts `--fail-on-drift` and
+`--no-fail-on-drift`. These flags override `policy.drift.fail` for one run.
 
 ## GitHub Actions
 

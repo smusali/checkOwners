@@ -90,10 +90,7 @@ def _app_callback(
         bool,
         typer.Option(
             "--deterministic",
-            help=(
-                "Documented guarantee: analysis is a pure function of "
-                "the repository, commit, and config."
-            ),
+            hidden=True,
         ),
     ] = False,
     exit_zero: Annotated[
@@ -164,7 +161,10 @@ def _app_callback(
         str | None,
         typer.Option(
             "--diff-only",
-            help="Limit read-only analysis to paths changed in SPEC (base...head or a revision).",
+            help=(
+                "Limit commands such as analyze to paths changed in SPEC "
+                "(base...head or a revision). Audit still checks the whole repository."
+            ),
         ),
     ] = None,
 ) -> None:
@@ -186,7 +186,8 @@ def _app_callback(
     )
     ctx.obj = CliSession(options)
     bind_session(ctx.obj)
-    if diff_only is not None and ctx.invoked_subcommand not in _DIFF_COMMANDS:
+    command = ctx.invoked_subcommand or "audit"
+    if diff_only is not None and command not in _DIFF_COMMANDS:
         raise typer.BadParameter("--diff-only applies to read-only analysis commands")
     set_offline(offline)
     if offline:

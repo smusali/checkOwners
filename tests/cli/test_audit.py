@@ -20,6 +20,29 @@ def test_bare_invocation_runs_audit(cli: Cli) -> None:
     assert "unowned-file" in bare.stdout
 
 
+def test_diff_only_on_bare_invocation_matches_explicit_audit(cli: Cli) -> None:
+    # The last commit touches src/app.py. Only docs/guide.md has no owner.
+    cli.codeowners("src/* @alice\n")
+    options = ("--offline", "--no-cache", "--diff-only", "HEAD~1...HEAD")
+    named = cli.run(*options, "audit")
+    bare = cli.run(*options)
+    assert named.exit_code in {0, 3}, named.output
+    assert bare.exit_code == named.exit_code, bare.output
+    assert bare.stdout == named.stdout
+    assert "warn: unowned-file:" in bare.stdout
+
+
+def test_deterministic_stays_accepted_but_is_hidden(cli: Cli) -> None:
+    help_result = cli.run("--help")
+    assert help_result.exit_code == 0
+    assert "--deterministic" not in help_result.stdout
+    named = cli.run("--offline", "--no-cache", "audit")
+    flagged = cli.run("--offline", "--no-cache", "--deterministic", "audit")
+    assert named.exit_code in {0, 3}, named.output
+    assert flagged.exit_code == named.exit_code
+    assert flagged.stdout == named.stdout
+
+
 def test_help_still_prints_help(cli: Cli) -> None:
     result = cli.run("--help")
     assert result.exit_code == 0

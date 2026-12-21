@@ -76,6 +76,8 @@ jobs:
         with:
           fetch-depth: 0
       - uses: smusali/checkowners@v0
+        with:
+          comment_on_pr: false
 ```
 
 A pull-request comment also needs `pull-requests: write`, and a code scanning

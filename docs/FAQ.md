@@ -91,6 +91,12 @@ Leave `policy.drift.fail` false and branch on the Action's `drift_summary`,
 which carries the severity. A workflow step that fails when
 `severity == "critical"` is three lines of `if:`.
 
+## Can I audit just the files in a diff?
+
+`checkowners --diff-only SPEC` invokes `audit`, which checks the whole repository.
+For ownership analysis of the changed paths, run
+`checkowners --diff-only SPEC analyze`.
+
 ## Why is analysis completeness below 100% on a healthy repository?
 
 Completeness counts the evidence catalog, not the health of the repository.

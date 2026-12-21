@@ -10,6 +10,11 @@ Each dated heading is the UTC calendar day that version was published to PyPI. `
 
 Patch releases stay on the 0.7.x line.
 
+### Fixed
+
+- `checkowners --diff-only SPEC` now runs the same audit as the explicit `audit` command.
+- Hide the inactive `--deterministic` flag from help while keeping it available for old scripts.
+
 ## [0.7.0] - 2026-11-01
 
 Ownership risk, audit, scale, and validation.

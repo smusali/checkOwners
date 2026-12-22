@@ -128,6 +128,7 @@ from checkowners.models import (
 from checkowners.patterns import (
     CodeownersRule,
     parse_rules,
+    read_codeowners,
 )
 from checkowners.policy import (
     blocking_findings,
@@ -165,7 +166,7 @@ def _audit_report(
 ) -> tuple[AuditReport, OwnershipMap | None, tuple[CodeownersRule, ...]]:
     repo_root = Path.cwd()
     codeowners_path = find_codeowners_path(repo_root)
-    text = codeowners_path.read_text(encoding="utf-8") if codeowners_path.is_file() else ""
+    text = read_codeowners(codeowners_path) if codeowners_path.is_file() else ""
     rules = _codeowners_rules(codeowners_path)
     tracked = _tracked_paths(repo_root)
     head = _branch_name(repo_root)
@@ -467,11 +468,7 @@ def _risk_impl(json_output: bool, baseline: str | None, output_format: str | Non
     repo_root = Path.cwd()
     ownership = _load_for_command(config, repo_root)
     codeowners_path = find_codeowners_path(repo_root)
-    rules = (
-        ()
-        if not codeowners_path.exists()
-        else parse_rules(codeowners_path.read_text(encoding="utf-8"))
-    )
+    rules = () if not codeowners_path.exists() else parse_rules(read_codeowners(codeowners_path))
     drift = detect_command_drift(repo_root, ownership, config, codeowners_path)
     report = assess_risk(ownership, config, rules, drift)
     accepted = _accepted_findings(resolve_baseline(baseline, config))

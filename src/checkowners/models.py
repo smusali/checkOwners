@@ -112,8 +112,8 @@ class RunOptions:
     """The global flags the CLI callback collects once for the whole run."""
 
     as_of: str | None = None
-    deterministic: bool = False
     exit_zero: bool = False
+    fail_on_drift: bool | None = None
     fail_on_incomplete: bool = False
     allow_stale: bool = False
     max_age: int | None = None

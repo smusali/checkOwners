@@ -43,6 +43,7 @@ Global flags go before the command name, as in `checkowners --allow-stale risk`:
 - `--diff-only SPEC` limits read-only analysis to the paths a diff touched.
 - `--exit-zero` turns exit 3 into 0 after the report is printed.
 - `--fail-on-incomplete` exits 3 when run completeness is below 1.
+- `--fail-on-drift` or `--no-fail-on-drift` forces `policy.drift.fail` for one run.
 - `--verbose` prints blame cache hits and misses.
 
 `cache info` reports sizes and this repository's state file, `cache clear`
@@ -68,7 +69,7 @@ evicted oldest first above 256 MiB together.
 | `baseline create` | Write an accepted-findings file so later runs fail only on new findings |
 | `sync` | Open a pull request proposing CODEOWNERS changes. `--commit` commits locally |
 | `risk` | Rank paths by composite knowledge risk |
-| `qualified-owners [PATH] [--all]` | Per-path qualified owner count with candidate backup reviewers |
+| `qualified-owners (PATH \| --all)` | Per-path qualified owner count with candidate backup reviewers |
 | `simulate --remove @alice` | What breaks when those people leave, from the cached map |
 | `suggest` | Recommend a reviewer from expertise and current load. `--diff` and `--pr` scope it to a change |
 | `diff SPEC` | Ownership impact for the paths changed in `base...head` |
@@ -90,11 +91,11 @@ key exits 2 and names the line.
 
 ```yaml
 analysis:
-  lookback_days: 365          # integer days, or adaptive for all history
+  lookback_days: 365          # positive integer days, or adaptive for all history
   review_lookback_days: 365   # positive integer; omit to follow lookback_days
-  min_commits: 1
-  top_n_owners: 3
-  confidence_threshold: 0.3   # owners below this are dropped from CODEOWNERS
+  min_commits: 1              # positive integer
+  top_n_owners: 3             # positive integer
+  confidence_threshold: 0.3   # [0, 1]; owners below this are dropped from CODEOWNERS
   respect_gitattributes: true # linguist-generated and linguist-vendored first
   max_runtime_seconds: 300    # stop blame here and mark the run incomplete
   max_git_workers: 16
@@ -104,18 +105,18 @@ analysis:
 
 qualification:
   strategy: adaptive          # adaptive | threshold
-  min_commits: 1              # this key wins over analysis.min_commits
-  strong_blame_override: 0.5  # adaptive keeps authors at or above this share
+  min_commits: 1              # positive integer; this key wins over analysis.min_commits
+  strong_blame_override: 0.5  # [0, 1]; adaptive keeps authors at or above this share
 
 model:                        # every signal takes weight and reliability
   signals:
     recency:
-      weight: 0.30
+      weight: 0.30            # non-negative; 0 disables the signal
       strategy: adaptive      # adaptive | fixed
-      half_life_days: 90      # the fixed half-life, and the fallback
+      half_life_days: 90      # positive integer; the fixed half-life, and the fallback
       half_life_floor_days: 14
       half_life_ceiling_days: 730
-      reliability: 1.0
+      reliability: 1.0        # [0, 1]
     frequency: {weight: 0.20, reliability: 1.0}
     blame: {weight: 0.20, reliability: 1.0}
     reviews: {weight: 0.15, reliability: 1.0}          # needs api_enabled
@@ -125,9 +126,9 @@ bots:
   exclude: true
   additional: []              # extra addresses or handles treated as bots
 
-decay: {threshold_days: 180, alert_on_decay: true}
+decay: {threshold_days: 180, alert_on_decay: true}  # threshold_days is a positive integer
 
-bus_factor: {critical_threshold: 1, warn_threshold: 2}
+bus_factor: {critical_threshold: 1, warn_threshold: 2}  # positive integers
 
 criticality: {}              # path glob to weight in (0, 1]; first match wins
 
@@ -141,7 +142,7 @@ output:
   include_unowned: false
   include_confidence: false   # append "# alice(0.92) bob(0.71)" to each line
   consolidate: true           # collapse a uniform directory into one dir/ rule
-  max_bytes: 2500000          # refuse to write more without --force
+  max_bytes: 2500000          # positive integer; refuse to write more without --force
   verify_round_trip: true     # re-resolve every generated path
   allow_broad_patterns: false
   anonymize: false
@@ -150,7 +151,7 @@ output:
 
 drift:
   mode: commit                # commit | repo | both
-  min_confidence_delta: 0.2
+  min_confidence_delta: 0.2   # [0, 1]
   hysteresis_runs: 1          # hold a severity flip until N consecutive runs
   baseline_file: ""
   severity_thresholds: [0.15, 0.35, 0.55, 0.75]

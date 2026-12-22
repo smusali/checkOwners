@@ -301,6 +301,8 @@ _ALLOWED_SIGNALS: frozenset[str] = frozenset(
     {"recency", "frequency", "blame", "reviews", "change_survival"}
 )
 
+_CONFIG_LINES: dict[str, int] = {}
+
 _SIGNAL_FIELDS: dict[str, dict[str, str]] = {
     "recency": {
         "weight": "recency_weight",
@@ -371,13 +373,91 @@ def load_config(repo_root: Path | None = None) -> Config:
     config_path = _resolve_config_path(repo_root)
     if not config_path.exists():
         return _apply_env_overrides(Config())
-    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    raw, lines = _load_config_yaml(config_path)
     if raw is None:
         return _apply_env_overrides(Config())
     if not isinstance(raw, dict):
         msg = f"Invalid checkowners config: expected a YAML mapping, got {type(raw).__name__}"
         raise ValueError(msg)
-    return _apply_env_overrides(_merge_config(_normalize_config(_require_mapping(raw, "config"))))
+    _CONFIG_LINES.clear()
+    _CONFIG_LINES.update(lines)
+    try:
+        return _apply_env_overrides(
+            _merge_config(_normalize_config(_require_mapping(raw, "config")))
+        )
+    except ValueError as exc:
+        annotated = _with_config_line(str(exc))
+        if annotated == str(exc):
+            raise
+        raise ValueError(annotated) from exc
+    finally:
+        _CONFIG_LINES.clear()
+
+
+def _load_config_yaml(path: Path) -> tuple[object, dict[str, int]]:
+    text = _read_config_text(path)
+    try:
+        node = yaml.compose(text, Loader=yaml.SafeLoader)
+        raw: object = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(_yaml_error_message(path, exc)) from exc
+    return raw, _index_key_lines(node)
+
+
+def _read_config_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raw = path.read_bytes()
+        line = raw[: exc.start].count(b"\n") + 1
+        msg = f"{path}: invalid UTF-8 at byte {exc.start} (line {line})"
+        raise ValueError(msg) from exc
+
+
+def _yaml_error_message(path: Path, exc: yaml.YAMLError) -> str:
+    mark = getattr(exc, "problem_mark", None)
+    problem = getattr(exc, "problem", None) or str(exc)
+    if mark is None:
+        return f"{path}: invalid YAML: {problem}"
+    where = f"line {mark.line + 1}, column {mark.column + 1}"
+    return f"{path}: invalid YAML at {where}: {problem}"
+
+
+def _index_key_lines(node: object, prefix: str = "") -> dict[str, int]:
+    lines: dict[str, int] = {}
+    if not isinstance(node, yaml.MappingNode):
+        return lines
+    for key_node, value_node in node.value:
+        if not isinstance(key_node, yaml.ScalarNode):
+            continue
+        name = str(key_node.value)
+        dotted = f"{prefix}.{name}" if prefix else name
+        lines[dotted] = key_node.start_mark.line + 1
+        lines.update(_index_key_lines(value_node, dotted))
+        alias = _scoring_alias(prefix, name)
+        if alias is not None:
+            lines[alias] = lines[dotted]
+    return lines
+
+
+def _scoring_alias(prefix: str, name: str) -> str | None:
+    parts = prefix.split(".")
+    if len(parts) != 3 or parts[0] != "model" or parts[1] != "signals":
+        return None
+    destination = _SIGNAL_FIELDS.get(parts[2], {}).get(name)
+    if destination is None:
+        return None
+    return f"scoring.{destination}"
+
+
+def _with_config_line(msg: str) -> str:
+    if "(line " in msg:
+        return msg
+    matches = [name for name in _CONFIG_LINES if name and name in msg]
+    if not matches:
+        return msg
+    key = max(matches, key=len)
+    return f"{msg} (line {_CONFIG_LINES[key]})"
 
 
 def _resolve_config_path(repo_root: Path | None) -> Path:
@@ -548,7 +628,12 @@ def _merge_config(raw: dict[str, Any]) -> Config:
     qualification_raw = _mapping_section(raw, "qualification")
     analysis = kwargs.get("analysis", AnalysisConfig())
     qualification = _build_qualification_config(qualification_raw)
-    min_commits = _resolve_min_commits(analysis_raw, qualification_raw)
+    min_commits = _resolve_min_commits(
+        analysis,
+        qualification,
+        analysis_raw,
+        qualification_raw,
+    )
     kwargs["analysis"] = replace(analysis, min_commits=min_commits)
     kwargs["qualification"] = replace(qualification, min_commits=min_commits)
     identity = _mapping_section(raw, "identity")
@@ -576,8 +661,8 @@ def _build_analysis_config(data: dict[str, Any]) -> AnalysisConfig:
 def _parse_lookback(value: object) -> LookbackDays:
     if value == "adaptive":
         return "adaptive"
-    if isinstance(value, bool) or not isinstance(value, int):
-        msg = "analysis.lookback_days must be an integer or 'adaptive'"
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        msg = "analysis.lookback_days must be a positive integer or 'adaptive'"
         raise ValueError(msg)
     return value
 
@@ -691,13 +776,15 @@ def _mapping_section(raw: dict[str, Any], key: str) -> dict[str, Any]:
 
 
 def _resolve_min_commits(
+    analysis: AnalysisConfig,
+    qualification: QualificationConfig,
     analysis_raw: dict[str, Any],
     qualification_raw: dict[str, Any],
 ) -> int:
     if "min_commits" in qualification_raw:
-        return int(qualification_raw["min_commits"])
+        return qualification.min_commits
     if "min_commits" in analysis_raw:
-        return int(analysis_raw["min_commits"])
+        return analysis.min_commits
     return AnalysisConfig().min_commits
 
 
@@ -1115,6 +1202,14 @@ def _between(
     return read
 
 
+def _non_negative_number(value: object, key: str) -> float:
+    number = _number(value, key)
+    if number < 0:
+        msg = f"{key} must be a non-negative number"
+        raise ValueError(msg)
+    return number
+
+
 def _at_most(maximum: int) -> Callable[[object, str], int]:
     """Return a reader that accepts a positive integer no larger than `maximum`."""
 
@@ -1161,12 +1256,13 @@ def _truck_factors(value: object, _key: str) -> tuple[float, float, float]:
     return low, mid, high
 
 
+_UNIT_INTERVAL = _between(0.0, 1.0)
 _ANALYSIS_KEYS: tuple[_Key, ...] = (
     _Key("lookback_days", _lookback),
     _Key("review_lookback_days", _require_positive_int),
-    _Key("min_commits", _as_int),
-    _Key("top_n_owners", _as_int),
-    _Key("confidence_threshold", _as_float),
+    _Key("min_commits", _require_positive_int),
+    _Key("top_n_owners", _require_positive_int),
+    _Key("confidence_threshold", _UNIT_INTERVAL),
     _Key("respect_gitattributes", _as_bool),
     _Key("max_runtime_seconds", _require_positive_int),
     _Key("max_git_workers", _require_positive_int),
@@ -1182,32 +1278,32 @@ _QUALIFICATION_KEYS: tuple[_Key, ...] = (
             f"one of {sorted(_VALID_QUALIFICATION_STRATEGIES)}",
         ),
     ),
-    _Key("min_commits", _as_int),
-    _Key("strong_blame_override", _as_float),
+    _Key("min_commits", _require_positive_int),
+    _Key("strong_blame_override", _UNIT_INTERVAL),
 )
 _SCORING_KEYS: tuple[_Key, ...] = (
     _Key("recency_strategy", _recency_strategy),
-    _Key("recency_half_life_days", _as_int),
+    _Key("recency_half_life_days", _require_positive_int),
     _Key("recency_half_life_floor_days", _require_positive_int),
     _Key("recency_half_life_ceiling_days", _require_positive_int),
-    _Key("recency_weight", _as_float),
-    _Key("frequency_weight", _as_float),
-    _Key("blame_weight", _as_float),
-    _Key("review_weight", _as_float),
-    _Key("change_survival_weight", _as_float),
-    _Key("recency_reliability", _as_float),
-    _Key("frequency_reliability", _as_float),
-    _Key("blame_reliability", _as_float),
-    _Key("review_reliability", _as_float),
-    _Key("change_survival_reliability", _as_float),
+    _Key("recency_weight", _non_negative_number),
+    _Key("frequency_weight", _non_negative_number),
+    _Key("blame_weight", _non_negative_number),
+    _Key("review_weight", _non_negative_number),
+    _Key("change_survival_weight", _non_negative_number),
+    _Key("recency_reliability", _UNIT_INTERVAL),
+    _Key("frequency_reliability", _UNIT_INTERVAL),
+    _Key("blame_reliability", _UNIT_INTERVAL),
+    _Key("review_reliability", _UNIT_INTERVAL),
+    _Key("change_survival_reliability", _UNIT_INTERVAL),
 )
 _DECAY_KEYS: tuple[_Key, ...] = (
-    _Key("threshold_days", _as_int),
+    _Key("threshold_days", _require_positive_int),
     _Key("alert_on_decay", _as_bool),
 )
 _BUS_FACTOR_KEYS: tuple[_Key, ...] = (
-    _Key("critical_threshold", _as_int),
-    _Key("warn_threshold", _as_int),
+    _Key("critical_threshold", _require_positive_int),
+    _Key("warn_threshold", _require_positive_int),
 )
 _RISK_KEYS: tuple[_Key, ...] = (_Key("truck_factor_thresholds", _truck_factors),)
 _PATHS_KEYS: tuple[_Key, ...] = (_Key("exclude", _string_list),)
@@ -1216,7 +1312,7 @@ _OUTPUT_KEYS: tuple[_Key, ...] = (
     _Key("include_unowned", _as_bool),
     _Key("include_confidence", _as_bool),
     _Key("consolidate", _as_bool),
-    _Key("max_bytes", _as_int),
+    _Key("max_bytes", _require_positive_int),
     _Key("verify_round_trip", _as_bool),
     _Key("allow_broad_patterns", _as_bool),
     _Key("anonymize", _require_bool),
@@ -1225,7 +1321,7 @@ _OUTPUT_KEYS: tuple[_Key, ...] = (
 )
 _DRIFT_KEYS: tuple[_Key, ...] = (
     _Key("mode", _literal(_VALID_DRIFT_MODES, f"one of {sorted(_VALID_DRIFT_MODES)}")),
-    _Key("min_confidence_delta", _as_float),
+    _Key("min_confidence_delta", _UNIT_INTERVAL),
     _Key("hysteresis_runs", _at_least(1)),
     _Key("baseline_file", _as_text),
     _Key("severity_thresholds", _severity_list),

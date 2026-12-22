@@ -83,6 +83,7 @@ from checkowners.models import (
 from checkowners.patterns import (
     CodeownersRule,
     parse_rules,
+    read_codeowners,
 )
 from checkowners.payloads import (
     AnalyzeAnalysisJson,
@@ -236,7 +237,7 @@ def _load_config() -> Config:
     begin_api_budget(config.analysis.max_api_requests)
     if session is not None:
         session.config = config
-    return config
+    return _drift_override(config, run_options().fail_on_drift)
 
 
 def _repo_id() -> str:
@@ -623,7 +624,7 @@ def _drift_override(config: Config, fail_on_drift: bool | None) -> Config:
 def _codeowners_rules(codeowners_path: Path) -> tuple[CodeownersRule, ...]:
     if not codeowners_path.exists():
         return ()
-    return parse_rules(codeowners_path.read_text(encoding="utf-8"))
+    return parse_rules(read_codeowners(codeowners_path))
 
 
 def _severity_style(severity: str) -> str:
@@ -636,7 +637,7 @@ def _read_codeowners(path: Path) -> str:
     if not path.exists():
         return ""
     try:
-        return path.read_text(encoding="utf-8")
+        return read_codeowners(path)
     except OSError as exc:
         console.print(f"[red]Could not read {path}:[/red] {exc}")
         exit_with(ExitCode.INTEGRATION)

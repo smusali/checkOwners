@@ -1039,6 +1039,9 @@
 <p>Patch releases stay on the 0.7.x line.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Config loading rejects out-of-range numeric values, reports YAML syntax errors with line and column, and names the line of an unknown key.</li>
+<li>CODEOWNERS files ignore a leading UTF-8 BOM, and undecodable bytes exit 2 with the path, byte offset, and line.</li>
+<li>Bare <code>checkowners --diff-only SPEC</code> runs <code>audit</code> instead of exiting 2.</li>
 <li>Nightly CI stays green when GitHub cancels queued macOS jobs that never started.</li>
 <li>The development lockfile upgrades <code>filelock</code> past the 4.2.5 CVEs that failed <code>pip-audit</code>.</li>
 <li>The Action installs on Python 3.15 because <code>PyYAML</code> is pinned to a release with <code>cp315</code> wheels.</li>
@@ -1047,6 +1050,9 @@
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><code>--fail-on-drift</code> and <code>--no-fail-on-drift</code> are global flags, so any command can override <code>policy.drift.fail</code> for one run.</li>
+<li><code>--deterministic</code> stays accepted and is hidden from help, because analysis is already deterministic.</li>
+<li>The Q&amp;A discussion form and the issue-template links to Discussions are gone.</li>
 <li>Nightly and push CI run macOS and Windows on the newest Python only. The full OS × Python grid runs weekly and on <code>workflow_dispatch</code>.</li>
 </ul>
 <h2 id="070-2026-11-01"><a href="https://github.com/smusali/checkowners/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-11-01<a class="headerlink" href="#070-2026-11-01" title="Permanent link">&para;</a></h2>

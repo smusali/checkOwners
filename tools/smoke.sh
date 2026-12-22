@@ -37,7 +37,8 @@ tar -xzf "${sdists[0]}" -C .sdist-test
 sdist_src=(.sdist-test/checkowners-*)
 test "${#sdist_src[@]}" -eq 1
 uv venv --quiet .sdist-test/venv
+export VIRTUAL_ENV="${PWD}/.sdist-test/venv"
+uv pip install --quiet "${sdist_src[0]}[graph]" "pytest>=7" "hypothesis>=6.100,<7" "jsonschema>=4.18"
+unset VIRTUAL_ENV
 venv="${PWD}/.sdist-test/venv/bin/python"
-"${venv}" -m pip install --quiet --upgrade pip
-"${venv}" -m pip install --quiet "${sdist_src[0]}[graph]" "pytest>=7" "hypothesis>=6.100,<7" "jsonschema>=4.18"
 ( cd "${sdist_src[0]}" && "${venv}" -m pytest -q )

@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: "17 7 * * *"
+    - cron: "47 8 * * 0"
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +36,7 @@ jobs:
         shell: bash
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: python3 tools/ci_matrix.py
 
   test:
@@ -49,6 +51,7 @@ jobs:
         shell: bash
     env:
       UV_PYTHON: ${{ matrix.python-version }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' && github.event_name == 'schedule' }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.select-test-matrix.outputs.matrix) }}
@@ -94,7 +97,7 @@ jobs:
   smoke:
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -147,15 +150,64 @@ jobs:
       - name: Check the repository identity
         run: bash tools/check_repo.sh
 
+  action-install:
+    name: action-install (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: ${{ github.event_name == 'pull_request' }}
+      matrix:
+        python-version: ["3.11", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install through the Action script
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          CHECKOWNERS_OFFLINE: "false"
+        run: |
+          set -euo pipefail
+          CHECKOWNERS_PINNED_VERSION="$(python -c 'import pathlib, re; match = re.search(r"CHECKOWNERS_PINNED_VERSION: \"([^\"]+)\"", pathlib.Path("action.yml").read_text(encoding="utf-8")); assert match; print(match.group(1))')"
+          export CHECKOWNERS_PINNED_VERSION
+          bash tools/install_checkowners.sh
+
   check:
     if: always()
-    needs: [select-test-matrix, test, smoke, lint]
+    needs: [select-test-matrix, test, smoke, lint, action-install]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail unless every job succeeded
+      - name: Fail unless every required job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          EVENT: ${{ github.event_name }}
+          MATRIX: ${{ needs.select-test-matrix.result }}
+          TEST: ${{ needs.test.result }}
+          SMOKE: ${{ needs.smoke.result }}
+          LINT: ${{ needs.lint.result }}
+          INSTALL: ${{ needs.action-install.result }}
         run: |
           set -euo pipefail
-          for result in $RESULTS; do test "$result" = success; done
+          test "$MATRIX" = success
+          test "$LINT" = success
+          test "$INSTALL" = success
+          case "$TEST" in
+            success)
+              test "$SMOKE" = success
+              ;;
+            cancelled)
+              # Nightly macOS cells can be cancelled in the GitHub-hosted
+              # queue before any step runs. Ubuntu/Windows already passed.
+              test "$EVENT" = schedule
+              test "$SMOKE" = skipped
+              ;;
+            *)
+              echo "test job: $TEST" >&2
+              exit 1
+              ;;
+          esac

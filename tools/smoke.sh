@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the wheel, install it the way the Action does, and run the CLI.
+# Build the wheel, install it the way the Action does, run the CLI, then
+# unpack the sdist and run the test suite from it.
 set -euo pipefail
 
 uv build
@@ -25,3 +26,19 @@ uv run python tools/check_json_contract.py \
   qualified-owners=qualified-owners.json \
   topology=topology.json \
   risk=risk.json
+
+# Exercise the sdist the way distribution packagers do.
+shopt -s nullglob
+sdists=(dist/checkowners-*.tar.gz)
+test "${#sdists[@]}" -eq 1
+rm -rf .sdist-test
+mkdir .sdist-test
+tar -xzf "${sdists[0]}" -C .sdist-test
+sdist_src=(.sdist-test/checkowners-*)
+test "${#sdist_src[@]}" -eq 1
+uv venv --quiet .sdist-test/venv
+export VIRTUAL_ENV="${PWD}/.sdist-test/venv"
+uv pip install --quiet "${sdist_src[0]}[graph]" "pytest>=7" "hypothesis>=6.100,<7" "jsonschema>=4.18"
+unset VIRTUAL_ENV
+venv="${PWD}/.sdist-test/venv/bin/python"
+( cd "${sdist_src[0]}" && "${venv}" -m pytest -q )

@@ -10,6 +10,18 @@ Each dated heading is the UTC calendar day that version was published to PyPI. `
 
 Patch releases stay on the 0.7.x line.
 
+### Fixed
+
+- Nightly CI stays green when GitHub cancels queued macOS jobs that never started.
+- The development lockfile upgrades `filelock` past the 4.2.5 CVEs that failed `pip-audit`.
+- The Action installs on Python 3.15 because `PyYAML` is pinned to a release with `cp315` wheels.
+- `checkowners-sarif-upload` skips fork pull requests instead of failing checkout of untrusted SHAs.
+- The sdist includes `action.yml`, so the packaged test suite can run.
+
+### Changed
+
+- Nightly and push CI run macOS and Windows on the newest Python only. The full OS × Python grid runs weekly and on `workflow_dispatch`.
+
 ## [0.7.0] - 2026-11-01
 
 Ownership risk, audit, scale, and validation.

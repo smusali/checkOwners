@@ -12,6 +12,9 @@ Patch releases stay on the 0.7.x line.
 
 ### Fixed
 
+- Config loading rejects out-of-range numeric values, reports YAML syntax errors with line and column, and names the line of an unknown key.
+- CODEOWNERS files ignore a leading UTF-8 BOM, and undecodable bytes exit 2 with the path, byte offset, and line.
+- Bare `checkowners --diff-only SPEC` runs `audit` instead of exiting 2.
 - Nightly CI stays green when GitHub cancels queued macOS jobs that never started.
 - The development lockfile upgrades `filelock` past the 4.2.5 CVEs that failed `pip-audit`.
 - The Action installs on Python 3.15 because `PyYAML` is pinned to a release with `cp315` wheels.
@@ -20,6 +23,9 @@ Patch releases stay on the 0.7.x line.
 
 ### Changed
 
+- `--fail-on-drift` and `--no-fail-on-drift` are global flags, so any command can override `policy.drift.fail` for one run.
+- `--deterministic` stays accepted and is hidden from help, because analysis is already deterministic.
+- The Q&A discussion form and the issue-template links to Discussions are gone.
 - Nightly and push CI run macOS and Windows on the newest Python only. The full OS × Python grid runs weekly and on `workflow_dispatch`.
 
 ## [0.7.0] - 2026-11-01

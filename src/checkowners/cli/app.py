@@ -86,10 +86,11 @@ def _app_callback(
             help="Score recency as of this UTC instant (ISO 8601).",
         ),
     ] = None,
-    deterministic: Annotated[
+    deterministic: Annotated[  # noqa: ARG001
         bool,
         typer.Option(
             "--deterministic",
+            hidden=True,
             help=(
                 "Documented guarantee: analysis is a pure function of "
                 "the repository, commit, and config."
@@ -167,13 +168,20 @@ def _app_callback(
             help="Limit read-only analysis to paths changed in SPEC (base...head or a revision).",
         ),
     ] = None,
+    fail_on_drift: Annotated[
+        bool | None,
+        typer.Option(
+            "--fail-on-drift/--no-fail-on-drift",
+            help="Override policy.drift.fail. Omit to use the configured policy.",
+        ),
+    ] = None,
 ) -> None:
     """Infer and maintain CODEOWNERS from git history."""
     clear_api_evidence()
     options = RunOptions(
         as_of=as_of,
-        deterministic=deterministic,
         exit_zero=exit_zero,
+        fail_on_drift=fail_on_drift,
         fail_on_incomplete=fail_on_incomplete,
         allow_stale=allow_stale,
         max_age=max_age,
@@ -186,7 +194,8 @@ def _app_callback(
     )
     ctx.obj = CliSession(options)
     bind_session(ctx.obj)
-    if diff_only is not None and ctx.invoked_subcommand not in _DIFF_COMMANDS:
+    command = ctx.invoked_subcommand or "audit"
+    if diff_only is not None and command not in _DIFF_COMMANDS:
         raise typer.BadParameter("--diff-only applies to read-only analysis commands")
     set_offline(offline)
     if offline:

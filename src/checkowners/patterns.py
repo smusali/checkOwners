@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from checkowners.errors import ConfigError
@@ -79,6 +80,17 @@ def gitlab_section(line: str) -> tuple[str, int, bool] | None:
         return None
     count = int(match.group(3)) if match.group(3) else 1
     return match.group(2), count if count >= 1 else 1, match.group(1) == "^"
+
+
+def read_codeowners(path: Path) -> str:
+    """Return CODEOWNERS text from `path`, dropping a leading UTF-8 BOM."""
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raw = path.read_bytes()
+        line = raw[: exc.start].count(b"\n") + 1
+        msg = f"{path}: invalid UTF-8 at byte {exc.start} (line {line})"
+        raise ConfigError(msg) from exc
 
 
 def parse_rules(content: str, *, dialect: str = "github") -> tuple[CodeownersRule, ...]:

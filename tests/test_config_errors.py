@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
 
 from checkowners.config import (
     load_config,
@@ -36,7 +35,7 @@ def test_rename_similarity_stays_between_1_and_100(tmp_path: Path) -> None:
 
 def test_load_config_invalid_yaml(tmp_path: Path) -> None:
     root = _write_config(tmp_path, "[[[invalid yaml")
-    with pytest.raises(yaml.YAMLError):
+    with pytest.raises(ValueError, match=r"invalid YAML at line \d+, column \d+"):
         load_config(repo_root=root)
 
 

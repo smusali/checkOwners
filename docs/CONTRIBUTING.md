@@ -69,9 +69,10 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/):
 umbrella area as the scope. The body explains why.
 
 CI runs pytest on Ubuntu for Python 3.11 to 3.15 plus macOS and Windows on the
-newest, each with the runner's Git. Pushes to `main`, the nightly schedule, and
-a manual run add every operating system for every Python, plus Ubuntu with Git
-2.23.0 and 2.39.3. CI then builds the wheel, exercises the CLI against it, and
+newest, each with the runner's Git. Pushes to `main` and the nightly schedule
+keep that OS shape and add Ubuntu with Git 2.23.0 and 2.39.3. A weekly schedule
+and a manual run add every operating system for every Python, plus the pinned
+Git versions. CI then builds the wheel, exercises the CLI against it, and
 runs ruff and `mypy --strict`.
 
 ## Conventions

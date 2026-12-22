@@ -784,9 +784,10 @@ Squash and merge is the default, so granular commits inside a branch are fine.</
 <code>feat</code>, <code>fix</code>, <code>docs</code>, <code>chore</code>, <code>ci</code>, or <code>test</code>, with a module name or an
 umbrella area as the scope. The body explains why.</p>
 <p>CI runs pytest on Ubuntu for Python 3.11 to 3.15 plus macOS and Windows on the
-newest, each with the runner's Git. Pushes to <code>main</code>, the nightly schedule, and
-a manual run add every operating system for every Python, plus Ubuntu with Git
-2.23.0 and 2.39.3. CI then builds the wheel, exercises the CLI against it, and
+newest, each with the runner's Git. Pushes to <code>main</code> and the nightly schedule
+keep that OS shape and add Ubuntu with Git 2.23.0 and 2.39.3. A weekly schedule
+and a manual run add every operating system for every Python, plus the pinned
+Git versions. CI then builds the wheel, exercises the CLI against it, and
 runs ruff and <code>mypy --strict</code>.</p>
 <h2 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h2>
 <ul>

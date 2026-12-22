@@ -514,6 +514,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -540,7 +568,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -562,7 +590,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -612,7 +640,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -651,7 +679,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -662,7 +690,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -701,7 +729,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -723,7 +751,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -762,7 +790,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -812,7 +840,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_5" class="md-nav__link">
+  <a href="#changed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -868,7 +896,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_3" class="md-nav__link">
+  <a href="#fixed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1009,6 +1037,18 @@
 <p>Each dated heading is the UTC calendar day that version was published to PyPI. <code>Unreleased</code> has no date.</p>
 <h2 id="unreleased"><a href="https://github.com/smusali/checkowners/compare/v0.7.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Patch releases stay on the 0.7.x line.</p>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Nightly CI stays green when GitHub cancels queued macOS jobs that never started.</li>
+<li>The development lockfile upgrades <code>filelock</code> past the 4.2.5 CVEs that failed <code>pip-audit</code>.</li>
+<li>The Action installs on Python 3.15 because <code>PyYAML</code> is pinned to a release with <code>cp315</code> wheels.</li>
+<li><code>checkowners-sarif-upload</code> skips fork pull requests instead of failing checkout of untrusted SHAs.</li>
+<li>The sdist includes <code>action.yml</code>, so the packaged test suite can run.</li>
+</ul>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Nightly and push CI run macOS and Windows on the newest Python only. The full OS × Python grid runs weekly and on <code>workflow_dispatch</code>.</li>
+</ul>
 <h2 id="070-2026-11-01"><a href="https://github.com/smusali/checkowners/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-11-01<a class="headerlink" href="#070-2026-11-01" title="Permanent link">&para;</a></h2>
 <p>Ownership risk, audit, scale, and validation.</p>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
@@ -1049,7 +1089,7 @@
 <li><code>RepositoryAnalyzer</code> is the library entry point, and its stored observations can be scored again with no second git pass.</li>
 <li>The Action caches pip downloads and <code>~/.checkowners</code>, reusing a restored map only when its commit and config hash match.</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Every cache is keyed on the package version and the configuration hash, so a release or a config change refreshes it.</li>
 <li><code>trends</code> reports <code>historical_activity_confidence</code> instead of <code>avg_top_confidence</code>, because the two are not the same measurement.</li>
@@ -1065,7 +1105,7 @@
 <li>The command aliases <code>who</code>, <code>bus-factor</code>, <code>decay</code>, and <code>balance</code> are gone; use <code>owners</code>, <code>qualified-owners</code>, <code>risk</code>, and <code>suggest</code>.</li>
 <li><code>analysis.max_owners</code>, <code>analysis.exclude_bots</code>, and the flat <code>scoring:</code> section are gone, replaced by one key each.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>expertise --json</code> validates against the published schema, which did not accept the confidence field it emits.</li>
 <li>Path globs and <code>paths.exclude</code> treat <code>\</code> and <code>/</code> alike and stay case-sensitive on every operating system.</li>
@@ -1100,7 +1140,7 @@
 <li>Human reports, the job summary, and comments state that this is a knowledge-risk tool and not a performance measure.</li>
 <li>Each GitHub Release carries a CycloneDX SBOM and a signed build-provenance attestation.</li>
 </ul>
-<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Every command shares the exit codes 0 clean, 1 internal, 2 usage, 3 findings, 4 integration, and <code>--exit-zero</code> clears only 3.</li>
 <li>The Action output <code>checkowners_drift</code> is now <code>drift_summary</code>, in both <code>github-action --json</code> and <code>GITHUB_OUTPUT</code>.</li>
@@ -1118,13 +1158,13 @@
 <li>Third-party Actions are pinned to full commit SHAs.</li>
 <li><code>checkowners/py.typed</code> ships in the wheel, so type checkers see the annotations.</li>
 </ul>
-<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
+<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The truncated owner count is named <code>qualified_owner_count</code>, because the old name claimed a simulation it never performed.</li>
 <li>The Action <code>mode</code> input defaults to <code>commit</code>, matching the configuration default.</li>
 <li>The <code>all</code> extra composes the other extras instead of duplicating their pins.</li>
 </ul>
-<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The Action comment lookup paginates past 100 comments, so it updates its own comment instead of posting a new one.</li>
 <li>The Action no longer fails on a fork pull request or a read-only token; it writes the report to the job summary.</li>
@@ -1146,7 +1186,7 @@
 <li>Drift results carry notes explaining a comparison it skipped, such as raw emails against <code>@handle</code> rules.</li>
 <li>A progress bar on stderr during the blame pass, on a terminal only.</li>
 </ul>
-<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
+<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Drift matches inferred files against real patterns, so a directory rule no longer marks the files under it missing.</li>
 <li>State is keyed per repository, so two checkouts of one remote share a map and unrelated repositories never do.</li>
@@ -1164,7 +1204,7 @@
 <ul>
 <li>The <code>drift.compare_to</code> option is gone; it was parsed and documented but never read.</li>
 </ul>
-<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Generated CODEOWNERS never emits a <code>[...]</code> character range, which GitHub does not support.</li>
 <li>Terminal output renders a path such as <code>[companyId]</code> verbatim instead of interpreting it as markup.</li>
@@ -1180,7 +1220,7 @@
 <li>The Action posts a drift and qualified-owner comment on pull requests, which <code>comment_on_pr</code> controls.</li>
 <li>A serialized graph cache per repository, invalidated by the analysis timestamp.</li>
 </ul>
-<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
+<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>paths.exclude</code> adds <code>*.generated.*</code> by default.</li>
 <li>The Action honors its <code>config</code> and <code>mode</code> inputs through <code>CHECKOWNERS_CONFIG</code> and <code>CHECKOWNERS_DRIFT_MODE</code>.</li>
@@ -1206,7 +1246,7 @@
 <li>Drift severity tiers from the worst confidence delta plus the concentration and decay signals.</li>
 <li>The configuration sections <code>scoring</code>, <code>decay</code>, and <code>bus_factor</code>, plus <code>confidence_threshold</code> and <code>github.api_enabled</code>.</li>
 </ul>
-<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
+<h3 id="changed_6">Changed<a class="headerlink" href="#changed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>analysis.lookback_days</code> defaults to 365, and <code>analysis.top_n_owners</code> to 3.</li>
 <li><code>paths.exclude</code> adds <code>node_modules/**</code> by default.</li>
@@ -1218,7 +1258,7 @@
 <li><code>checkowners sync</code> writes the inferred file, and <code>checkowners validate</code> checks the committed one.</li>
 </ul>
 <h2 id="011-2026-05-26"><a href="https://github.com/smusali/checkowners/compare/v0.1.0...v0.1.1">0.1.1</a> - 2026-05-26<a class="headerlink" href="#011-2026-05-26" title="Permanent link">&para;</a></h2>
-<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The package metadata and entry point work from a clean install.</li>
 </ul>

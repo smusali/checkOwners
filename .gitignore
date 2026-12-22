@@ -232,6 +232,7 @@ __marimo__/
 
 # CI smoke and audit scratch files.
 /.smoke/
+/.sdist-test/
 /analyze.json
 /qualified-owners.json
 /topology.json

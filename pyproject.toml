@@ -102,6 +102,7 @@ only-include = [
     "schemas",
     "examples",
     "docs",
+    "action.yml",
     "README.md",
     "LICENSE",
     "SECURITY.md",

@@ -180,7 +180,7 @@ jobs:
   reusable:
     permissions:
       contents: read
-    uses: ./.github/workflows/checkowners.yml
+    uses: $/.github/workflows/checkowners.yml
     with:
       comment_on_pr: false
 

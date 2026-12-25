@@ -1043,6 +1043,7 @@
 <li>CODEOWNERS files ignore a leading UTF-8 BOM, and undecodable bytes exit 2 with the path, byte offset, and line.</li>
 <li>Bare <code>checkowners --diff-only SPEC</code> runs <code>audit</code> instead of exiting 2.</li>
 <li>Nightly CI stays green when GitHub cancels queued macOS jobs that never started.</li>
+<li>CI stays green when GitHub abandons a queued macOS cell that never started.</li>
 <li>The development lockfile upgrades <code>filelock</code> past the 4.2.5 CVEs that failed <code>pip-audit</code>.</li>
 <li>The Action installs on Python 3.15 because <code>PyYAML</code> is pinned to a release with <code>cp315</code> wheels.</li>
 <li><code>checkowners-sarif-upload</code> skips fork pull requests instead of failing checkout of untrusted SHAs.</li>

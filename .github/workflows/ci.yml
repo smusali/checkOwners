@@ -177,9 +177,66 @@ jobs:
           export CHECKOWNERS_PINNED_VERSION
           bash tools/install_checkowners.sh
 
+  reusable:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/checkowners.yml
+    with:
+      comment_on_pr: false
+
+  deps-lowest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        run: python -m pip install --quiet "$PIN_UV"
+
+      - name: Install lowest direct dependencies
+        run: |
+          uv venv --quiet .deps-lowest
+          uv pip install --python .deps-lowest/bin/python --resolution lowest-direct -e ".[graph]"
+          uv pip install --python .deps-lowest/bin/python "pytest>=7" "hypothesis>=6.100,<7" "jsonschema>=4.18"
+
+      - name: Run tests
+        run: .deps-lowest/bin/python -m pytest
+
+  deps-highest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        run: python -m pip install --quiet "$PIN_UV"
+
+      - name: Install highest dependencies
+        run: |
+          uv venv --quiet .deps-highest
+          uv pip install --python .deps-highest/bin/python --resolution highest -e ".[graph]"
+          uv pip install --python .deps-highest/bin/python "pytest>=7" "hypothesis>=6.100,<7" "jsonschema>=4.18"
+
+      - name: Run tests
+        run: .deps-highest/bin/python -m pytest
+
   check:
     if: always()
-    needs: [select-test-matrix, test, smoke, lint, action-install]
+    needs: [select-test-matrix, test, smoke, lint, action-install, reusable, deps-lowest, deps-highest]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -191,11 +248,17 @@ jobs:
           SMOKE: ${{ needs.smoke.result }}
           LINT: ${{ needs.lint.result }}
           INSTALL: ${{ needs.action-install.result }}
+          REUSABLE: ${{ needs.reusable.result }}
+          LOWEST: ${{ needs.deps-lowest.result }}
+          HIGHEST: ${{ needs.deps-highest.result }}
         run: |
           set -euo pipefail
           test "$MATRIX" = success
           test "$LINT" = success
           test "$INSTALL" = success
+          test "$REUSABLE" = success
+          test "$LOWEST" = success
+          test "$HIGHEST" = success
           case "$TEST" in
             success)
               test "$SMOKE" = success

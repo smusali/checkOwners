@@ -415,11 +415,11 @@ tools = [
 
 [package.metadata]
 requires-dist = [
-    { name = "networkx", marker = "extra == 'all'", specifier = ">=3.0,<4" },
-    { name = "networkx", marker = "extra == 'graph'", specifier = ">=3.0,<4" },
-    { name = "pyyaml", specifier = ">=6.0,<7" },
-    { name = "rich", specifier = ">=13.0.0,<16" },
-    { name = "typer", specifier = ">=0.9.0,<1" },
+    { name = "networkx", marker = "extra == 'all'", specifier = ">=3.2.1,<4" },
+    { name = "networkx", marker = "extra == 'graph'", specifier = ">=3.2.1,<4" },
+    { name = "pyyaml", specifier = ">=6.0.4,<7" },
+    { name = "rich", specifier = ">=13.8.0,<16" },
+    { name = "typer", specifier = ">=0.26.1,<1" },
 ]
 provides-extras = ["all", "graph"]
 

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Literal
 
 import typer
 
+from checkowners.action_report import output_path
 from checkowners.baseline import (
     RatchetOutcome,
     finding_payload,
@@ -289,8 +290,8 @@ def _write_action_machines(
         command="github-action",
         provenance=_stamp_output({}, ownership),
     )
-    _write_action_json(Path("checkowners.sarif"), document)
-    Path("checkowners.junit.xml").write_text(
+    _write_action_json(output_path("checkowners.sarif"), document)
+    output_path("checkowners.junit.xml").write_text(
         _scrubbed(junit_document(findings, command="github-action")),
         encoding="utf-8",
     )

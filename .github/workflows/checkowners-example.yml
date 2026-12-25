@@ -41,6 +41,8 @@ jobs:
         run: test -d "${HOME}/.checkowners"
 
       - name: Assert owner comparison ran
+        env:
+          CHECKOWNERS_OUTPUT_DIR: ${{ runner.temp }}/checkowners-reports-drift-0
         run: python3 tools/assert_drift_notes.py
 
       # Example of consuming the action's outputs for custom logic.

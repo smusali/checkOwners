@@ -6,13 +6,15 @@ Reads the drift JSON the Action wrote, by default `drift.json`.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 
 def main(argv: list[str]) -> int:
     """Return 0 when no identity note is present, 1 otherwise."""
-    target = Path(argv[0] if argv else "drift.json")
+    default = Path(os.environ.get("CHECKOWNERS_OUTPUT_DIR", ".")) / "drift.json"
+    target = Path(argv[0]) if argv else default
     loaded: object = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(loaded, dict):
         print(f"::error::{target} is not a JSON object", file=sys.stderr)

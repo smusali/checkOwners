@@ -60,7 +60,7 @@ inputs:
       Upload checkowners.sarif to code scanning. Requires
       `security-events: write`. Fork and Dependabot pull requests skip the
       upload because that token cannot be granted the scope. The SARIF file
-      is still written to the checkowners-reports artifact. Default false.
+      is still written to the reports artifact. Default false.
     required: false
     default: "false"
   python_version:
@@ -110,6 +110,13 @@ inputs:
       match, is scored again from the full lookback.
     required: false
     default: "true"
+  artifact_name:
+    description: >-
+      Name of the uploaded reports artifact. Empty uses
+      checkowners-reports-<job>-<job-index> so matrix legs and sibling jobs
+      do not collide.
+    required: false
+    default: ""
 
 outputs:
   drift_summary:
@@ -192,6 +199,21 @@ runs:
         key: ${{ steps.cache-key.outputs.key }}
         restore-keys: ${{ steps.cache-key.outputs.restore-keys }}
 
+    - name: Resolve artifact name
+      id: artifact
+      shell: bash
+      env:
+        ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        JOB: ${{ github.job }}
+        JOB_INDEX: ${{ strategy.job-index }}
+      run: |
+        if [ -z "${ARTIFACT_NAME}" ]; then
+          ARTIFACT_NAME="checkowners-reports-${JOB}-${JOB_INDEX:-0}"
+        fi
+        echo "name=${ARTIFACT_NAME}" >> "${GITHUB_OUTPUT}"
+        echo "balance=checkowners-balance-${JOB}-${JOB_INDEX:-0}" >> "${GITHUB_OUTPUT}"
+        echo "dir=${RUNNER_TEMP}/checkowners-reports-${JOB}-${JOB_INDEX:-0}" >> "${GITHUB_OUTPUT}"
+
     - name: Run checkowners
       id: run
       shell: bash
@@ -200,6 +222,7 @@ runs:
         CHECKOWNERS_DRIFT_MODE: ${{ inputs.mode }}
         CHECKOWNERS_USE_CACHE: ${{ inputs.cache }}
         CHECKOWNERS_EPHEMERAL_STATE: ${{ runner.temp }}/checkowners-state
+        CHECKOWNERS_OUTPUT_DIR: ${{ steps.artifact.outputs.dir }}
         GITHUB_TOKEN: ${{ inputs.github_token }}
         CHECKOWNERS_FAIL_ON_DRIFT_INPUT: ${{ inputs.fail_on_drift }}
         CHECKOWNERS_BASELINE: ${{ inputs.baseline }}
@@ -207,21 +230,21 @@ runs:
         CHECKOWNERS_INCLUDE_DECAY: ${{ inputs.include_decay }}
         CHECKOWNERS_INCLUDE_BALANCE: ${{ inputs.include_balance }}
         MAX_OUTPUT_ENTRIES: ${{ inputs.max_output_entries }}
-        CHECKOWNERS_ARTIFACT_NAME: checkowners-reports
+        CHECKOWNERS_ARTIFACT_NAME: ${{ steps.artifact.outputs.name }}
       run: bash "${GITHUB_ACTION_PATH}/tools/run_action.sh"
 
     - name: Upload checkowners reports
       if: ${{ always() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
-        name: ${{ steps.run.outputs.artifact_name }}
+        name: ${{ steps.artifact.outputs.name }}
         path: |
-          drift.json
-          bus_factor.json
-          decay.json
-          checkowners-report.md
-          checkowners.sarif
-          checkowners.junit.xml
+          ${{ steps.artifact.outputs.dir }}/drift.json
+          ${{ steps.artifact.outputs.dir }}/bus_factor.json
+          ${{ steps.artifact.outputs.dir }}/decay.json
+          ${{ steps.artifact.outputs.dir }}/checkowners-report.md
+          ${{ steps.artifact.outputs.dir }}/checkowners.sarif
+          ${{ steps.artifact.outputs.dir }}/checkowners.junit.xml
         if-no-files-found: warn
 
     - name: Upload SARIF
@@ -233,15 +256,15 @@ runs:
       continue-on-error: true
       uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
       with:
-        sarif_file: checkowners.sarif
+        sarif_file: ${{ steps.artifact.outputs.dir }}/checkowners.sarif
         category: checkowners
 
     - name: Upload checkowners balance report
       if: ${{ always() && inputs.include_balance == 'true' }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
-        name: checkowners-balance
-        path: balance.json
+        name: ${{ steps.artifact.outputs.balance }}
+        path: ${{ steps.artifact.outputs.dir }}/balance.json
         if-no-files-found: warn
 
     # Marker lookup paginates past 100 comments; the report body is
@@ -254,4 +277,5 @@ runs:
         GITHUB_TOKEN: ${{ inputs.github_token || github.token }}
         HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
+        CHECKOWNERS_OUTPUT_DIR: ${{ steps.artifact.outputs.dir }}
       run: python "${GITHUB_ACTION_PATH}/tools/comment_on_pr.py"

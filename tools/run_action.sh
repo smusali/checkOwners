@@ -10,4 +10,7 @@ if [ "${CHECKOWNERS_USE_CACHE:-false}" = "true" ]; then
 else
   export CHECKOWNERS_STATE_DIR="${CHECKOWNERS_EPHEMERAL_STATE}"
 fi
+if [ -n "${CHECKOWNERS_OUTPUT_DIR:-}" ]; then
+  mkdir -p "${CHECKOWNERS_OUTPUT_DIR}"
+fi
 exec checkowners github-action

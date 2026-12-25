@@ -930,7 +930,7 @@ evicted oldest first above 256 MiB together.</p>
 </tr>
 <tr>
 <td><code>github-action</code></td>
-<td>Run the whole CI flow and write <code>GITHUB_OUTPUT</code></td>
+<td>Run the whole CI flow and write <code>GITHUB_OUTPUT</code>. <code>--output-dir</code> chooses where the report files go</td>
 </tr>
 </tbody>
 </table>
@@ -1090,6 +1090,10 @@ from this committed file: <code>github.token</code> is rejected, so set <code>GI
 <tr>
 <td><code>GITHUB_OUTPUT</code></td>
 <td><code>github-action</code> writes bounded summaries here</td>
+</tr>
+<tr>
+<td><code>CHECKOWNERS_OUTPUT_DIR</code></td>
+<td>Directory for <code>github-action</code> report files. Wins over the current directory</td>
 </tr>
 <tr>
 <td><code>SOURCE_DATE_EPOCH</code></td>
@@ -1355,20 +1359,40 @@ comment needs <code>pull-requests: write</code>, a code scanning upload needs
 <td><code>"true"</code></td>
 <td>Cache pip downloads and <code>~/.checkowners</code></td>
 </tr>
+<tr>
+<td><code>artifact_name</code></td>
+<td>unique per job</td>
+<td>Name of the uploaded reports artifact</td>
+</tr>
 </tbody>
 </table>
+<p>The Action writes report files under the runner temp directory, not the
+checkout. Each invocation uploads a uniquely named artifact unless
+<code>artifact_name</code> is set.</p>
 <h3 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">&para;</a></h3>
 <p><code>drift_summary</code>, <code>bus_factor_summary</code>, <code>decay_summary</code>, and <code>balance_summary</code>
 are bounded JSON, and <code>artifact_name</code> names the artifact holding the full
-payloads. <code>.github/workflows/checkowners.yml</code> in this repository is a reusable
-workflow that wraps the same Action with the same inputs.</p>
+payloads.</p>
+<p><code>.github/workflows/checkowners.yml</code> is a reusable workflow that wraps the same
+Action with the same inputs except <code>install_spec</code>. Call it with
+<code>contents: read</code>. Grant <code>pull-requests: write</code> on the calling job when
+<code>comment_on_pr</code> is true, <code>security-events: write</code> when <code>upload_sarif</code> is true,
+and <code>checks: write</code> only if the checkOwners check run should be created.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">jobs</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">owners</span><span class="p">:</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">permissions</span><span class="p">:</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smusali/checkowners/.github/workflows/checkowners.yml@v0.7.0</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">comment_on_pr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
 <h2 id="pre-commit">Pre-commit<a class="headerlink" href="#pre-commit" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">repos</span><span class="p">:</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/smusali/checkowners</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">rev</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v0.7.0</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">hooks</span><span class="p">:</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkowners-validate</span><span class="w">   </span><span class="c1"># on a CODEOWNERS change</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkowners-drift</span><span class="w">      </span><span class="c1"># on push</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">repos</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">repo</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/smusali/checkowners</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">rev</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v0.7.0</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">hooks</span><span class="p">:</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkowners-validate</span><span class="w">   </span><span class="c1"># on a CODEOWNERS change</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkowners-drift</span><span class="w">      </span><span class="c1"># on push</span>
 </code></pre></div>
 <h2 id="json-contract">JSON contract<a class="headerlink" href="#json-contract" title="Permanent link">&para;</a></h2>
 <p>Every <code>--json</code> command validates against

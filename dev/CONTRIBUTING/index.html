@@ -808,8 +808,10 @@ runs ruff and <code>mypy --strict</code>.</p>
 <li><code>filterwarnings = ["error"]</code> is on, so a new warning fails the suite.</li>
 </ul>
 <h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
-<p>Runtime dependencies are capped at the next untested major (<code>typer&gt;=0.9.0,&lt;1</code>,
-<code>rich&gt;=13.0.0,&lt;16</code>, and so on); raise a ceiling when CI proves the new major.
+<p>Runtime dependencies are capped at the next untested major (<code>typer&gt;=0.26.1,&lt;1</code>,
+<code>rich&gt;=13.8.0,&lt;16</code>, <code>pyyaml&gt;=6.0.4,&lt;7</code>, <code>networkx&gt;=3.2.1,&lt;4</code>); raise a ceiling
+when CI proves the new major. CI also installs the lowest direct versions and
+the highest versions outside the lockfile.
 <code>uv.lock</code> pins the development, docs, and tools groups with hashes across
 Python 3.11 to 3.15. <code>requirements.lock</code> holds the runtime set alone, exported
 with <code>uv export --no-dev --no-emit-project --extra graph</code>, because the composite

@@ -896,6 +896,9 @@ token.</p>
 <p>A fork pull request cannot comment or upload code scanning results: GitHub makes
 that token read-only whatever the <code>permissions:</code> block says. The Action skips
 both, writes the report and the SARIF artifact, and does not fail the job.</p>
+<p>The reusable workflow requests only <code>contents: read</code>. A caller that wants a
+comment, a SARIF upload, or a check run grants the matching write scope on the
+calling job. The called workflow cannot raise the caller token.</p>
 <h2 id="will-the-generated-codeowners-use-handles-or-emails">Will the generated CODEOWNERS use handles or emails?<a class="headerlink" href="#will-the-generated-codeowners-use-handles-or-emails" title="Permanent link">&para;</a></h2>
 <p>Handles whenever one was resolved. A path whose owners are still raw addresses
 is skipped rather than written with an address, because GitHub would not

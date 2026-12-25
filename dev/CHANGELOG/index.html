@@ -1039,6 +1039,9 @@
 <p>Patch releases stay on the 0.7.x line.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>The reusable workflow runs from another repository: it requests only <code>contents: read</code>, loads the Action from this repository, and exposes the Action inputs and outputs.</li>
+<li>The Action uploads a uniquely named artifact and writes report files under the runner temp directory, so a second invocation does not fail and the checkout is left alone.</li>
+<li>Declared dependency floors install and run: <code>typer&gt;=0.26.1</code>, <code>rich&gt;=13.8.0</code>, <code>networkx&gt;=3.2.1</code>, and <code>pyyaml&gt;=6.0.4</code>.</li>
 <li>Config loading rejects out-of-range numeric values, reports YAML syntax errors with line and column, and names the line of an unknown key.</li>
 <li>CODEOWNERS files ignore a leading UTF-8 BOM, and undecodable bytes exit 2 with the path, byte offset, and line.</li>
 <li>Bare <code>checkowners --diff-only SPEC</code> runs <code>audit</code> instead of exiting 2.</li>
@@ -1051,6 +1054,8 @@
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><code>github-action</code> accepts <code>--output-dir</code>, and <code>CHECKOWNERS_OUTPUT_DIR</code> selects the same directory.</li>
+<li>The Action <code>artifact_name</code> input names the uploaded reports artifact.</li>
 <li><code>--fail-on-drift</code> and <code>--no-fail-on-drift</code> are global flags, so any command can override <code>policy.drift.fail</code> for one run.</li>
 <li><code>--deterministic</code> stays accepted and is hidden from help, because analysis is already deterministic.</li>
 <li>The Q&amp;A discussion form and the issue-template links to Discussions are gone.</li>

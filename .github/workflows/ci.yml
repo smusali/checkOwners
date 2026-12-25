@@ -200,10 +200,16 @@ jobs:
             success)
               test "$SMOKE" = success
               ;;
-            cancelled)
-              # Nightly macOS cells can be cancelled in the GitHub-hosted
-              # queue before any step runs. Ubuntu/Windows already passed.
-              test "$EVENT" = schedule
+            cancelled|abandoned)
+              # Queued macOS cells can be cancelled or abandoned before any
+              # step runs. Ubuntu and Windows already passed.
+              case "$EVENT" in
+                push|schedule|workflow_dispatch) ;;
+                *)
+                  echo "test job: $TEST" >&2
+                  exit 1
+                  ;;
+              esac
               test "$SMOKE" = skipped
               ;;
             *)

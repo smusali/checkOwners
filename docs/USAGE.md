@@ -53,9 +53,14 @@ evicted oldest first above 256 MiB together.
 
 ## Commands
 
+Every command resolves the git work-tree root, so it can run from any directory
+inside the repository. `PATH` arguments are read relative to the current
+directory, then stored as repo-relative POSIX paths. A leading `/` still means
+from the repository root.
+
 | Command | What it does |
 | --- | --- |
-| `audit` | Every doctor row plus inference: drift, concentration, decay, unowned paths. Bare `checkowners` runs it |
+| `audit` | Every doctor row plus inference: drift, concentration, decay, unowned paths. Bare `checkowners` runs it. A missing CODEOWNERS file is `missing-codeowners`; concentration is `truck-factor` |
 | `doctor` | Configuration rows: branch, file size, syntax, access, teams, coverage. `--env` adds the environment |
 | `analyze` | Infer ownership scores, qualified owner counts, and continuity-risk warnings |
 | `print` | Print the inferred map to stdout |
@@ -202,7 +207,7 @@ security:
 `policy.drift` covers `stale` and `changed`, `unowned` covers `missing`,
 `unowned-file`, and `observed-unowned`, `single_expert` covers `single-expert`,
 and `invalid_owner` covers `invalid-owner`, `owner-permission`,
-`invisible-team`, `empty-team`, and `file-size`. With both set, `fail` decides
+`invisible-team`, `empty-team`, `file-size`, and `missing-codeowners`. With both set, `fail` decides
 the exit and `severity` is what the report shows. A path under `security.paths`
 blocks when its effective owner count is below `minimum_effective_owners`, when
 it has no declared owner, or when no owner is `stable`. The token is never read

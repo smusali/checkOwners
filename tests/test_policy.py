@@ -54,6 +54,7 @@ def test_audit_rules_use_the_existing_policy_checks() -> None:
     assert check_of("invisible-team") == "invalid_owner"
     assert check_of("empty-team") == "invalid_owner"
     assert check_of("file-size") == "invalid_owner"
+    assert check_of("missing-codeowners") == "invalid_owner"
     assert check_of("unowned-file") == "unowned"
     assert check_of("observed-unowned") == "unowned"
     assert check_of("duplicate-rule") is None

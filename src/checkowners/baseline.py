@@ -45,6 +45,7 @@ _RULES: dict[str, FindingRule] = {
     "ruleset": "ruleset",
     "decayed-owner": "decayed-owner",
     "orphaned-owner": "orphaned-owner",
+    "missing-codeowners": "missing-codeowners",
 }
 
 

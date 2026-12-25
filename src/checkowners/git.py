@@ -83,6 +83,21 @@ def head_commit_sha(repo_root: Path) -> str:
     return sha
 
 
+def work_tree_root(start: Path | None = None) -> Path:
+    """Return the git work-tree root for `start`, or the process cwd."""
+    cwd = Path.cwd() if start is None else start
+    try:
+        result = run_git(cwd, ["git", "rev-parse", "--show-toplevel"], check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        msg = "Not a git work tree."
+        raise IntegrationError(msg) from exc
+    text = result.stdout.strip()
+    if not text:
+        msg = "Not a git work tree."
+        raise IntegrationError(msg)
+    return Path(text).resolve()
+
+
 def resolve_as_of(cli_value: str | None, repo_root: Path) -> datetime:
     """Resolve the analysis instant from CLI, SOURCE_DATE_EPOCH, or HEAD.
 

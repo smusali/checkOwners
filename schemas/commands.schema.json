@@ -3642,7 +3642,8 @@
             "ok",
             "warn",
             "fail",
-            "unverifiable"
+            "unverifiable",
+            "skip"
           ]
         },
         "summary": {

@@ -620,6 +620,7 @@ def write_github_output(
     config: Config | None = None,
     analysis_completeness: float | None = None,
     analysis_gaps: list[AnalysisGapJson] | None = None,
+    repo_root: Path | None = None,
 ) -> None:
     """Write drift result to GITHUB_OUTPUT if running in Actions."""
     output_file = os.environ.get("GITHUB_OUTPUT")
@@ -636,7 +637,7 @@ def write_github_output(
                 "teams": [team_comparison_payload(row) for row in result.teams],
                 "notes": list(result.notes),
             },
-            repository=repository_label(Path.cwd()),
+            repository=repository_label(Path.cwd() if repo_root is None else repo_root),
             head_sha=analysis_ref,
             generated_at=analysis_epoch,
             analysis_completeness=analysis_completeness,

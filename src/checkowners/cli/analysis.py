@@ -38,6 +38,7 @@ from checkowners.change import (
 )
 from checkowners.cli.common import (
     _guard_ownership,
+    _repo_root,
     _try_head_sha,
     console,
     err_console,
@@ -210,7 +211,7 @@ def _resolve_github_owners(
     index = authors
     if not config.github.resolve_handles and not _status_configured(config):
         return ownership
-    root = repo_root if repo_root is not None else Path.cwd()
+    root = repo_root if repo_root is not None else _repo_root()
     emails = {
         owner.handle
         for po in ownership.paths.values()

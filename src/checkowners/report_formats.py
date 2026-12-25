@@ -40,6 +40,7 @@ RuleId = Literal[
     "checkowners/ruleset",
     "checkowners/decayed-owner",
     "checkowners/orphaned-owner",
+    "checkowners/missing-codeowners",
 ]
 SarifLevel = Literal["note", "warning", "error"]
 AnnotationLevel = Literal["notice", "warning", "failure"]
@@ -63,6 +64,7 @@ _BaselineRule = Literal[
     "ruleset",
     "decayed-owner",
     "orphaned-owner",
+    "missing-codeowners",
 ]
 
 RULE_IDS: tuple[RuleId, ...] = (
@@ -85,6 +87,7 @@ RULE_IDS: tuple[RuleId, ...] = (
     "checkowners/ruleset",
     "checkowners/decayed-owner",
     "checkowners/orphaned-owner",
+    "checkowners/missing-codeowners",
 )
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
@@ -216,6 +219,12 @@ _RULES: tuple[_Rule, ...] = (
         "A former contributor is the top observed expert.",
         "warning",
     ),
+    _Rule(
+        "checkowners/missing-codeowners",
+        "Missing CODEOWNERS",
+        "No CODEOWNERS file was found in the supported locations.",
+        "error",
+    ),
 )
 _RULE_INDEX = {rule.rule_id: index for index, rule in enumerate(_RULES)}
 
@@ -252,6 +261,8 @@ _AUDIT_RULES: dict[str, RuleId] = {
     "ruleset": "checkowners/ruleset",
     "decayed-owner": "checkowners/decayed-owner",
     "orphaned-owner": "checkowners/orphaned-owner",
+    "missing-codeowners": "checkowners/missing-codeowners",
+    "truck-factor": "checkowners/single-expert-risk",
 }
 
 

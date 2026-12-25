@@ -41,7 +41,7 @@ from checkowners.drift import (
     apply_severity_hysteresis,
     compute_severity,
 )
-from checkowners.errors import ConfigError, ExitCode
+from checkowners.errors import ConfigError, ExitCode, IntegrationError
 from checkowners.generate import (
     SIZE_WARN_BYTES,
     BroadPatternRecord,
@@ -54,6 +54,7 @@ from checkowners.git import (
     head_commit_sha,
     resolve_as_of,
     run_git,
+    work_tree_root,
 )
 from checkowners.github import (
     ReconciliationError,
@@ -192,12 +193,18 @@ _MachineFormat = Literal["sarif", "junit"]
 _DEFAULT_OPTIONS = RunOptions()
 
 
+_MISSING_CODEOWNERS = (
+    "No CODEOWNERS file found (checked .github/, root, docs/). Run checkowners generate."
+)
+
+
 @dataclass
 class CliSession:
     """The Typer context object for one CLI invocation."""
 
     options: RunOptions
     config: Config | None = None
+    repo_root: Path | None = None
 
 
 _SESSION: ContextVar[CliSession | None] = ContextVar("checkowners_cli_session", default=None)
@@ -224,9 +231,24 @@ def exit_with(code: ExitCode) -> NoReturn:
     raise typer.Exit(code=code)
 
 
+def _repo_root() -> Path:
+    """Return the git work-tree root for this invocation."""
+    session = _session()
+    if session is not None and session.repo_root is not None:
+        return session.repo_root
+    try:
+        root = work_tree_root()
+    except IntegrationError:
+        console.print("[red]Not a git work tree.[/red]")
+        exit_with(ExitCode.INTEGRATION)
+    if session is not None:
+        session.repo_root = root
+    return root
+
+
 def _load_config() -> Config:
     try:
-        config = load_config()
+        config = load_config(_repo_root())
     except ValueError as exc:
         raise ConfigError(str(exc)) from exc
     if run_options().redact_emails:
@@ -241,7 +263,7 @@ def _load_config() -> Config:
 
 
 def _repo_id() -> str:
-    return repository_identity(Path.cwd())
+    return repository_identity(_repo_root())
 
 
 def _active_config() -> Config | None:
@@ -407,7 +429,7 @@ def _stamp_output(
     head_sha: str | None = None,
     generated_at: str | None = None,
 ) -> dict[str, object]:
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     resolved_head = head_sha
     if resolved_head is None:
         resolved_head = (
@@ -627,6 +649,96 @@ def _codeowners_rules(codeowners_path: Path) -> tuple[CodeownersRule, ...]:
     return parse_rules(read_codeowners(codeowners_path))
 
 
+def _require_codeowners(codeowners_path: Path) -> None:
+    if codeowners_path.is_file():
+        return
+    console.print(f"[red]{_MISSING_CODEOWNERS}[/red]")
+    exit_with(ExitCode.CONFIG)
+
+
+def _cli_path(raw: str) -> str:
+    """Return `raw` as a repo-relative POSIX path."""
+    return _normalize_cli_path(raw, _repo_root())
+
+
+def _normalize_cli_path(raw: str, repo_root: Path) -> str:
+    """Return `raw` as a repo-relative POSIX path under `repo_root`."""
+    text = raw.replace("\\", "/")
+    trailing = text.endswith("/") and text not in {"/", "./", "."}
+    if _is_glob(text):
+        return _normalize_cli_glob(text, repo_root, trailing=trailing)
+    return _normalize_cli_literal(text, repo_root, trailing=trailing)
+
+
+def _is_glob(value: str) -> bool:
+    return any(ch in value for ch in "*?[")
+
+
+def _normalize_cli_literal(text: str, repo_root: Path, *, trailing: bool) -> str:
+    root = repo_root.resolve()
+    candidate = Path(text)
+    if candidate.is_absolute():
+        resolved = candidate.resolve()
+        relative = _relative_to_root(resolved, root)
+        if relative is not None:
+            return _with_trailing_slash(relative, trailing)
+        if resolved.exists() or not text.startswith("/"):
+            _reject_cli_path(text)
+        return _normalize_cli_relative(text.lstrip("/"), root, root, trailing=trailing)
+    return _normalize_cli_relative(text, Path.cwd(), root, trailing=trailing)
+
+
+def _normalize_cli_glob(text: str, repo_root: Path, *, trailing: bool) -> str:
+    root = repo_root.resolve()
+    candidate = Path(text)
+    if candidate.is_absolute():
+        resolved = candidate.resolve()
+        relative = _relative_to_root(resolved, root)
+        if relative is not None:
+            return _with_trailing_slash(relative, trailing)
+        if resolved.exists() or not text.startswith("/"):
+            _reject_cli_path(text)
+        return _normalize_cli_relative(text.lstrip("/"), root, root, trailing=trailing)
+    if text.startswith("/"):
+        return _normalize_cli_relative(text.lstrip("/"), root, root, trailing=trailing)
+    return _normalize_cli_relative(text, Path.cwd(), root, trailing=trailing)
+
+
+def _normalize_cli_relative(
+    text: str,
+    base: Path,
+    root: Path,
+    *,
+    trailing: bool,
+) -> str:
+    relative_text = text[2:] if text.startswith("./") else text
+    joined = (base / relative_text).resolve()
+    relative = _relative_to_root(joined, root)
+    if relative is None:
+        _reject_cli_path(text)
+    return _with_trailing_slash(relative, trailing)
+
+
+def _relative_to_root(path: Path, root: Path) -> str | None:
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        return None
+    posix = relative.as_posix()
+    return "." if posix in {"", "."} else posix
+
+
+def _with_trailing_slash(path: str, trailing: bool) -> str:
+    if trailing and path != "." and not path.endswith("/"):
+        return f"{path}/"
+    return path
+
+
+def _reject_cli_path(raw: str) -> NoReturn:
+    console.print(f"[red]Path is outside the repository: {raw}[/red]")
+    exit_with(ExitCode.CONFIG)
+
+
 def _severity_style(severity: str) -> str:
     return {"critical": "red", "high": "red", "medium": "yellow", "low": "green", "info": "green"}[
         severity
@@ -838,13 +950,4 @@ def _days_since(last: datetime | None, as_of: datetime) -> str:
 
 
 def _current_git_repo() -> Path:
-    repo_root = Path.cwd()
-    try:
-        result = run_git(repo_root, ["git", "rev-parse", "--is-inside-work-tree"], check=True)
-    except (OSError, subprocess.CalledProcessError, ValueError):
-        console.print("[red]Not a git repository.[/red]")
-        exit_with(ExitCode.CONFIG)
-    if result.stdout.strip() != "true":
-        console.print("[red]Not a git repository.[/red]")
-        exit_with(ExitCode.CONFIG)
-    return repo_root
+    return _repo_root()

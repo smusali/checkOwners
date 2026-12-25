@@ -47,6 +47,7 @@ from checkowners.cli.common import (
     _accepted_findings,
     _aggregate,
     _branch_name,
+    _cli_path,
     _codeowners_rules,
     _environment_facts,
     _finish_analysis,
@@ -58,6 +59,7 @@ from checkowners.cli.common import (
     _person,
     _policy_as_of,
     _read_codeowners,
+    _repo_root,
     _report_notice,
     _repository_name,
     _scrubbed,
@@ -164,7 +166,7 @@ def _audit_report(
     include_inference: bool,
     env: bool,
 ) -> tuple[AuditReport, OwnershipMap | None, tuple[CodeownersRule, ...]]:
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     codeowners_path = find_codeowners_path(repo_root)
     text = read_codeowners(codeowners_path) if codeowners_path.is_file() else ""
     rules = _codeowners_rules(codeowners_path)
@@ -232,7 +234,7 @@ def _apply_audit_baseline(report: AuditReport, config: Config, baseline: Path) -
     outcome = _ratchet_or_exit(
         DriftResult(stale=(), missing=(), changed=(), drift_detected=False),
         config,
-        as_of=_policy_as_of(Path.cwd()),
+        as_of=_policy_as_of(_repo_root()),
         baseline=baseline,
         structural=structural,
     )
@@ -465,7 +467,7 @@ def _graph_transfer(
 def _risk_impl(json_output: bool, baseline: str | None, output_format: str | None) -> None:
     fmt = _output_format(json_output, output_format)
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     ownership = _load_for_command(config, repo_root)
     codeowners_path = find_codeowners_path(repo_root)
     rules = () if not codeowners_path.exists() else parse_rules(read_codeowners(codeowners_path))
@@ -505,7 +507,7 @@ def _qualified_owners_impl(
         console.print("[yellow]Specify a path or pass --all to report every path.[/yellow]")
         exit_with(ExitCode.CONFIG)
     config = _load_config()
-    ownership = _load_for_command(config, Path.cwd())
+    ownership = _load_for_command(config, _repo_root())
     target = path if path else None
     report = compute_qualified_owners(ownership, config, target=target)
     if json_output:
@@ -548,7 +550,7 @@ def _qualified_owners_impl(
 
 def _suggest_impl(json_output: bool) -> None:
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     ownership = _load_for_command(config, repo_root)
     report = analyze_balance(
         ownership,
@@ -564,7 +566,8 @@ def _suggest_impl(json_output: bool) -> None:
 
 def _run_owners(path: str, json_output: bool) -> None:
     config = _load_config()
-    repo_root = Path.cwd()
+    path = _cli_path(path)
+    repo_root = _repo_root()
     ownership = _analyze_target(config, repo_root, path)
     owners = ranked_owners(ownership, path, config)
     if json_output:

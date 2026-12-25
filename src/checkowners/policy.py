@@ -63,6 +63,7 @@ def check_of(rule: FindingRule) -> PolicyCheck | None:
         "invisible-team",
         "empty-team",
         "file-size",
+        "missing-codeowners",
     }:
         return "invalid_owner"
     if rule in {"unowned-file", "observed-unowned"}:

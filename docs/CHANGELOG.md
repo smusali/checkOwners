@@ -16,6 +16,7 @@ Patch releases stay on the 0.7.x line.
 - CODEOWNERS files ignore a leading UTF-8 BOM, and undecodable bytes exit 2 with the path, byte offset, and line.
 - Bare `checkowners --diff-only SPEC` runs `audit` instead of exiting 2.
 - Nightly CI stays green when GitHub cancels queued macOS jobs that never started.
+- CI stays green when GitHub abandons a queued macOS cell that never started.
 - The development lockfile upgrades `filelock` past the 4.2.5 CVEs that failed `pip-audit`.
 - The Action installs on Python 3.15 because `PyYAML` is pinned to a release with `cp315` wheels.
 - `checkowners-sarif-upload` skips fork pull requests instead of failing checkout of untrusted SHAs.

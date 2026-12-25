@@ -80,7 +80,7 @@ evicted oldest first above 256 MiB together.
 | `report --html FILE` | Write one offline HTML report |
 | `identity audit \| merge \| unmerge` | Inspect and edit the contributor identity graph |
 | `cache info \| path \| clear \| purge` | Inspect and delete the on-disk cache |
-| `github-action` | Run the whole CI flow and write `GITHUB_OUTPUT` |
+| `github-action` | Run the whole CI flow and write `GITHUB_OUTPUT`. `--output-dir` chooses where the report files go |
 
 `graph`, `topology`, and `onboard` need the `graph` extra.
 
@@ -219,6 +219,7 @@ from this committed file: `github.token` is rejected, so set `GITHUB_TOKEN`.
 | `GITHUB_TOKEN` | The only supported token source |
 | `GITHUB_REPOSITORY` | `owner/repo` for the review, topology, and suggest API features |
 | `GITHUB_OUTPUT` | `github-action` writes bounded summaries here |
+| `CHECKOWNERS_OUTPUT_DIR` | Directory for `github-action` report files. Wins over the current directory |
 | `SOURCE_DATE_EPOCH` | POSIX seconds used as the analysis instant when `--as-of` is omitted |
 
 ## Determinism
@@ -365,13 +366,33 @@ comment needs `pull-requests: write`, a code scanning upload needs
 | `offline` | `"false"` | Install the committed wheel with `--no-index` |
 | `github_token` | the job token | Exported as `GITHUB_TOKEN` |
 | `cache` | `"true"` | Cache pip downloads and `~/.checkowners` |
+| `artifact_name` | unique per job | Name of the uploaded reports artifact |
+
+The Action writes report files under the runner temp directory, not the
+checkout. Each invocation uploads a uniquely named artifact unless
+`artifact_name` is set.
 
 ### Outputs
 
 `drift_summary`, `bus_factor_summary`, `decay_summary`, and `balance_summary`
 are bounded JSON, and `artifact_name` names the artifact holding the full
-payloads. `.github/workflows/checkowners.yml` in this repository is a reusable
-workflow that wraps the same Action with the same inputs.
+payloads.
+
+`.github/workflows/checkowners.yml` is a reusable workflow that wraps the same
+Action with the same inputs except `install_spec`. Call it with
+`contents: read`. Grant `pull-requests: write` on the calling job when
+`comment_on_pr` is true, `security-events: write` when `upload_sarif` is true,
+and `checks: write` only if the checkOwners check run should be created.
+
+```yaml
+jobs:
+  owners:
+    permissions:
+      contents: read
+    uses: smusali/checkowners/.github/workflows/checkowners.yml@v0.7.0
+    with:
+      comment_on_pr: false
+```
 
 ## Pre-commit
 

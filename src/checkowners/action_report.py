@@ -27,7 +27,8 @@ def _copied_provenance(data: dict[str, object]) -> dict[str, object]:
     return {key: data[key] for key in _PROVENANCE_KEYS if key in data}
 
 
-REPORT = Path("checkowners-report.md")
+OUTPUT_DIR_ENV = "CHECKOWNERS_OUTPUT_DIR"
+REPORT_NAME = "checkowners-report.md"
 DIAGNOSTIC = (
     "## checkOwners\n\n"
     "Drift analysis did not finish. See the **Run checkowners** step logs.\n\n"
@@ -54,9 +55,30 @@ def _path_cell(path: str) -> tuple[str, bool]:
     return shown, shown != md_cell(path)
 
 
+def output_dir() -> Path:
+    """Return the directory that holds Action report files."""
+    raw = os.environ.get(OUTPUT_DIR_ENV, "").strip()
+    return Path(raw) if raw else Path.cwd()
+
+
+def output_path(name: str) -> Path:
+    """Return `name` under the Action report directory."""
+    return output_dir() / name
+
+
+def ensure_output_dir() -> Path:
+    """Create the Action report directory and return it."""
+    dest = output_dir()
+    dest.mkdir(parents=True, exist_ok=True)
+    return dest
+
+
 def load(path: str) -> dict[str, object] | None:
+    target = Path(path)
+    if not target.is_absolute():
+        target = output_path(path)
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
@@ -678,7 +700,7 @@ def build(*, limit: int | None = None) -> str:
 
 def write_step_summary(text: str) -> None:
     try:
-        REPORT.write_text(text, encoding="utf-8")
+        output_path(REPORT_NAME).write_text(text, encoding="utf-8")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with Path(summary).open("a", encoding="utf-8") as fh:

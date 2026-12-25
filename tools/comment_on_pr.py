@@ -6,9 +6,13 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
-from checkowners.action_report import DIAGNOSTIC, has_actionable_findings, load
+from checkowners.action_report import (
+    DIAGNOSTIC,
+    has_actionable_findings,
+    load,
+    output_path,
+)
 from checkowners.privacy import KNOWLEDGE_RISK_NOTICE
 
 MARKER = "<!-- checkowners-drift-report -->"
@@ -90,7 +94,7 @@ def _existing_id(token: str, owner: str, repo: str, number: str) -> int | None:
 
 def _comment(token: str, owner: str, repo: str, number: str) -> None:
     try:
-        report = Path("checkowners-report.md").read_text(encoding="utf-8")
+        report = output_path("checkowners-report.md").read_text(encoding="utf-8")
     except OSError:
         report = DIAGNOSTIC
 

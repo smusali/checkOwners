@@ -95,8 +95,10 @@ runs ruff and `mypy --strict`.
 
 ## Dependencies
 
-Runtime dependencies are capped at the next untested major (`typer>=0.9.0,<1`,
-`rich>=13.0.0,<16`, and so on); raise a ceiling when CI proves the new major.
+Runtime dependencies are capped at the next untested major (`typer>=0.26.1,<1`,
+`rich>=13.8.0,<16`, `pyyaml>=6.0.4,<7`, `networkx>=3.2.1,<4`); raise a ceiling
+when CI proves the new major. CI also installs the lowest direct versions and
+the highest versions outside the lockfile.
 `uv.lock` pins the development, docs, and tools groups with hashes across
 Python 3.11 to 3.15. `requirements.lock` holds the runtime set alone, exported
 with `uv export --no-dev --no-emit-project --extra graph`, because the composite

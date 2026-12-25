@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -10,7 +11,10 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 
 from checkowners.action_report import (
+    OUTPUT_DIR_ENV,
     build,
+    ensure_output_dir,
+    output_path,
     publish_outputs,
     write_step_summary,
 )
@@ -199,8 +203,19 @@ def github_action(
     ] = 50,
     json_output: JsonOption = False,
     baseline: BaselineOption = None,
+    output_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--output-dir",
+            envvar=OUTPUT_DIR_ENV,
+            help="Directory for report files. Default is the current directory.",
+        ),
+    ] = None,
 ) -> None:
     """Run the full CI flow (drift + qualified owners + decay) and write GITHUB_OUTPUT."""
+    if output_dir is not None:
+        os.environ[OUTPUT_DIR_ENV] = str(output_dir)
+    ensure_output_dir()
     owners_report: BusFactorReport | None = None
     decay_payload: dict[str, object] | None = None
     balance_payload: dict[str, object] | None = None
@@ -285,13 +300,13 @@ def github_action(
     if balance_payload is not None:
         balance_payload = _stamp_output(balance_payload, ownership)
 
-    _write_action_json(Path("drift.json"), drift_payload)
+    _write_action_json(output_path("drift.json"), drift_payload)
     if bus_payload is not None:
-        _write_action_json(Path("bus_factor.json"), bus_payload)
+        _write_action_json(output_path("bus_factor.json"), bus_payload)
     if decay_payload is not None:
-        _write_action_json(Path("decay.json"), decay_payload)
+        _write_action_json(output_path("decay.json"), decay_payload)
     if balance_payload is not None:
-        _write_action_json(Path("balance.json"), balance_payload)
+        _write_action_json(output_path("balance.json"), balance_payload)
 
     findings = _action_findings(
         repo_root,

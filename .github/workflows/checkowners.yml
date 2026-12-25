@@ -13,50 +13,135 @@ on:
         required: false
         type: string
         default: commit
+      include_bus_factor:
+        description: Emit the bus_factor_summary output.
+        required: false
+        type: boolean
+        default: true
+      include_decay:
+        description: Emit the decay_summary output.
+        required: false
+        type: boolean
+        default: true
+      include_balance:
+        description: Emit the balance_summary output. Off unless true.
+        required: false
+        type: boolean
+        default: false
+      max_output_entries:
+        description: Maximum entries per list in GITHUB_OUTPUT summaries.
+        required: false
+        type: string
+        default: "50"
+      fail_on_drift:
+        description: Override policy.drift.fail. Empty uses policy.
+        required: false
+        type: string
+        default: ""
+      baseline:
+        description: Path to an accepted-findings baseline file.
+        required: false
+        type: string
+        default: ""
       comment_on_pr:
         description: >-
           Post the summary comment. The caller must grant pull-requests: write.
         required: false
         type: boolean
-        default: false
+        default: true
       upload_sarif:
         description: >-
           Upload checkowners.sarif. The caller must grant security-events: write.
         required: false
         type: boolean
         default: false
-      fail_on_drift:
-        description: Override policy.drift.fail. Empty uses policy.
+      python_version:
+        description: Python version to set up.
+        required: false
+        type: string
+        default: "3.13"
+      checkowners_version:
+        description: Package version to install. Empty uses the Action pin.
+        required: false
+        type: string
+        default: "0.7.0"
+      index_url:
+        description: Optional pip --index-url for an internal package mirror.
         required: false
         type: string
         default: ""
-      include_balance:
-        description: Write balance.json. Off unless true.
+      offline:
+        description: Install the committed wheel with --no-index --find-links.
         required: false
         type: boolean
         default: false
-
-permissions:
-  contents: read
-  checks: write
-  security-events: write
-  pull-requests: write
+      github_token:
+        description: Token exported as GITHUB_TOKEN. Empty uses the job token.
+        required: false
+        type: string
+        default: ""
+      cache:
+        description: Cache pip downloads and ~/.checkowners between runs.
+        required: false
+        type: boolean
+        default: true
+      artifact_name:
+        description: Name of the uploaded reports artifact. Empty uses the Action default.
+        required: false
+        type: string
+        default: ""
+    outputs:
+      drift_summary:
+        description: Bounded JSON drift summary.
+        value: ${{ jobs.drift.outputs.drift_summary }}
+      bus_factor_summary:
+        description: Bounded JSON qualified-owner summary.
+        value: ${{ jobs.drift.outputs.bus_factor_summary }}
+      decay_summary:
+        description: Bounded JSON decay summary.
+        value: ${{ jobs.drift.outputs.decay_summary }}
+      balance_summary:
+        description: Bounded JSON balance summary.
+        value: ${{ jobs.drift.outputs.balance_summary }}
+      artifact_name:
+        description: Name of the uploaded artifact that holds the full JSON payloads.
+        value: ${{ jobs.drift.outputs.artifact_name }}
 
 jobs:
   drift:
     timeout-minutes: 20
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      drift_summary: ${{ steps.run.outputs.drift_summary }}
+      bus_factor_summary: ${{ steps.run.outputs.bus_factor_summary }}
+      decay_summary: ${{ steps.run.outputs.decay_summary }}
+      balance_summary: ${{ steps.run.outputs.balance_summary }}
+      artifact_name: ${{ steps.run.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      - uses: ./  # zizmor: ignore[self-repository]
+      - id: run
+        uses: $/
         with:
           config: ${{ inputs.config }}
           mode: ${{ inputs.mode }}
+          include_bus_factor: ${{ inputs.include_bus_factor && 'true' || 'false' }}
+          include_decay: ${{ inputs.include_decay && 'true' || 'false' }}
+          include_balance: ${{ inputs.include_balance && 'true' || 'false' }}
+          max_output_entries: ${{ inputs.max_output_entries }}
+          fail_on_drift: ${{ inputs.fail_on_drift }}
+          baseline: ${{ inputs.baseline }}
           comment_on_pr: ${{ inputs.comment_on_pr && 'true' || 'false' }}
           upload_sarif: ${{ inputs.upload_sarif && 'true' || 'false' }}
-          fail_on_drift: ${{ inputs.fail_on_drift }}
-          include_balance: ${{ inputs.include_balance && 'true' || 'false' }}
+          python_version: ${{ inputs.python_version }}
+          checkowners_version: ${{ inputs.checkowners_version }}
+          index_url: ${{ inputs.index_url }}
+          offline: ${{ inputs.offline && 'true' || 'false' }}
+          github_token: ${{ inputs.github_token || github.token }}
+          cache: ${{ inputs.cache && 'true' || 'false' }}
+          artifact_name: ${{ inputs.artifact_name }}

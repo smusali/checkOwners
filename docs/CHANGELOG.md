@@ -12,6 +12,9 @@ Patch releases stay on the 0.7.x line.
 
 ### Fixed
 
+- The reusable workflow runs from another repository: it requests only `contents: read`, loads the Action from this repository, and exposes the Action inputs and outputs.
+- The Action uploads a uniquely named artifact and writes report files under the runner temp directory, so a second invocation does not fail and the checkout is left alone.
+- Declared dependency floors install and run: `typer>=0.26.1`, `rich>=13.8.0`, `networkx>=3.2.1`, and `pyyaml>=6.0.4`.
 - Config loading rejects out-of-range numeric values, reports YAML syntax errors with line and column, and names the line of an unknown key.
 - CODEOWNERS files ignore a leading UTF-8 BOM, and undecodable bytes exit 2 with the path, byte offset, and line.
 - Bare `checkowners --diff-only SPEC` runs `audit` instead of exiting 2.
@@ -24,6 +27,8 @@ Patch releases stay on the 0.7.x line.
 
 ### Changed
 
+- `github-action` accepts `--output-dir`, and `CHECKOWNERS_OUTPUT_DIR` selects the same directory.
+- The Action `artifact_name` input names the uploaded reports artifact.
 - `--fail-on-drift` and `--no-fail-on-drift` are global flags, so any command can override `policy.drift.fail` for one run.
 - `--deterministic` stays accepted and is hidden from help, because analysis is already deterministic.
 - The Q&A discussion form and the issue-template links to Discussions are gone.

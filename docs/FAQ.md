@@ -40,6 +40,10 @@ A fork pull request cannot comment or upload code scanning results: GitHub makes
 that token read-only whatever the `permissions:` block says. The Action skips
 both, writes the report and the SARIF artifact, and does not fail the job.
 
+The reusable workflow requests only `contents: read`. A caller that wants a
+comment, a SARIF upload, or a check run grants the matching write scope on the
+calling job. The called workflow cannot raise the caller token.
+
 ## Will the generated CODEOWNERS use handles or emails?
 
 Handles whenever one was resolved. A path whose owners are still raw addresses

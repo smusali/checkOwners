@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -123,6 +123,7 @@ def detect_drift(
         config.drift.mode,
         config.drift.min_confidence_delta,
         teams,
+        config.analysis.confidence_threshold,
     )
 
 
@@ -145,6 +146,7 @@ def _compare(
     mode: DriftMode,
     min_delta: float,
     teams: TeamDirectory | None,
+    threshold: float,
 ) -> DriftResult:
     stale: list[DriftEntry] = []
     missing: list[DriftEntry] = []
@@ -158,14 +160,14 @@ def _compare(
     if mode in ("commit", "both"):
         missing = _find_missing(inferred, coverage)
         changed, notes, reviews, team_rows = _find_changed(
-            rules, inferred, coverage, min_delta, teams
+            rules, inferred, coverage, min_delta, teams, threshold
         )
 
     if mode in ("repo", "both"):
         stale = _find_stale(rules, tracked)
         if mode == "repo":
             changed, notes, reviews, team_rows = _find_changed(
-                rules, inferred, coverage, min_delta, teams
+                rules, inferred, coverage, min_delta, teams, threshold
             )
 
     stale_sorted = _sort_by_delta(stale)
@@ -250,6 +252,7 @@ def _find_changed(
     coverage: dict[str, CodeownersRule | None],
     min_delta: float,
     teams: TeamDirectory | None,
+    threshold: float,
 ) -> tuple[list[DriftEntry], list[str], tuple[DriftEntry, ...], tuple[TeamComparison, ...]]:
     """Per-rule owner disagreement, aggregated over the files the rule covers."""
     notes: list[str] = []
@@ -271,13 +274,13 @@ def _find_changed(
             partial = _worst_partial(compared)
             if partial is None:
                 continue
-            entry = _team_drift_entry(rule, covered, partial)
+            entry = _team_drift_entry(rule, covered, partial, threshold)
             if rule.source == "manual":
                 reviews.append(entry)
             else:
                 entries.append(entry)
             continue
-        measured = _measure_divergence(rule, covered)
+        measured = _measure_divergence(rule, covered, threshold)
         if measured is None or measured.worst_delta < min_delta:
             continue
         if rule.source == "manual":
@@ -404,13 +407,14 @@ def _team_drift_entry(
     rule: CodeownersRule,
     covered: list[tuple[str, PathOwnership]],
     row: TeamComparison,
+    threshold: float,
 ) -> DriftEntry:
     qualified, decay, observed, former = _path_signals(covered)
     outside = set(row.observed_outside_team)
     inside = tuple(handle for handle in observed if handle not in outside)
     declared = (*row.inactive_members, *inside)
     observed_entries = _merged_owners(covered)
-    delta = _confidence_delta(declared, observed_entries)
+    delta = _confidence_delta(declared, observed_entries, _merged_scores(covered), threshold)
     return DriftEntry(
         path=rule.pattern,
         confidence_delta=delta,
@@ -483,6 +487,7 @@ def _at(login: str) -> str:
 def _measure_divergence(
     rule: CodeownersRule,
     covered: list[tuple[str, PathOwnership]],
+    threshold: float,
 ) -> _RuleDivergence | None:
     current = _normalize_owners(rule.owners)
     worst_delta = 0.0
@@ -495,7 +500,9 @@ def _measure_divergence(
         inferred_handles = _normalize_owners(owner.handle for owner in path_ownership.owners)
         if current == inferred_handles:
             continue
-        delta = _confidence_delta(rule.owners, path_ownership.owners)
+        delta = _confidence_delta(
+            rule.owners, path_ownership.owners, _owner_scores(path_ownership), threshold
+        )
         diverging += 1
         if delta > worst_delta:
             worst_delta = delta
@@ -582,9 +589,32 @@ def _normalize_owners(owners: Iterable[str]) -> frozenset[str]:
     return frozenset(owner.casefold() for owner in owners)
 
 
+def _owner_scores(path_ownership: PathOwnership) -> dict[str, float]:
+    scores: dict[str, float] = {}
+    for owner in (
+        *path_ownership.candidates,
+        *path_ownership.scored_owners,
+        *path_ownership.owners,
+    ):
+        scores.setdefault(owner.handle.casefold(), owner.confidence)
+    return scores
+
+
+def _merged_scores(covered: list[tuple[str, PathOwnership]]) -> dict[str, float]:
+    best: dict[str, float] = {}
+    for _path, path_ownership in covered:
+        for handle, score in _owner_scores(path_ownership).items():
+            current = best.get(handle)
+            if current is None or score > current:
+                best[handle] = score
+    return best
+
+
 def _confidence_delta(
     current_owners: tuple[str, ...],
     inferred_owners: tuple[OwnerEntry, ...],
+    scores: Mapping[str, float],
+    threshold: float,
 ) -> float:
     """Aggregate per-owner confidence delta between current and inferred sets."""
     inferred_map = {o.handle.casefold(): o.confidence for o in inferred_owners}
@@ -593,7 +623,9 @@ def _confidence_delta(
     added = inferred_set - current_set
     removed = current_set - inferred_set
     delta_added = sum(inferred_map[h] for h in added)
-    delta_removed = float(len(removed))
+    delta_removed = sum(
+        max(threshold, scores.get(handle, 0.0)) - scores.get(handle, 0.0) for handle in removed
+    )
     if not added and not removed:
         return 0.0
     total = delta_added + delta_removed

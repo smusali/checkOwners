@@ -12,6 +12,8 @@ Patch releases stay on the 0.7.x line.
 
 ### Fixed
 
+- Inline comments that follow a tab are ignored, so a tab-aligned CODEOWNERS file that GitHub accepts is valid.
+- Drift scores a declared owner who falls under `analysis.confidence_threshold` from that owner's current confidence, so a small slip is not a `1.0` delta.
 - Commands resolve the git work-tree root, so a run from a subdirectory reads the same CODEOWNERS, config, and history as a run from the top level.
 - CLI path arguments are normalized to repo-relative POSIX form, including `./` prefixes, a leading `/`, and backslash separators.
 - `drift` and `github-action` exit 2 when no CODEOWNERS file exists, instead of comparing against an empty rule set.

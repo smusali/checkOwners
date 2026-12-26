@@ -203,4 +203,7 @@ def test_retain_all_keeps_below_threshold_candidates(git_repo: GitRepo) -> None:
     assert any(candidate.confidence < 0.5 for candidate in path_ownership.candidates)
     assert "bob@example.com" not in {owner.handle for owner in path_ownership.owners}
     assert "bob@example.com" in {candidate.handle for candidate in path_ownership.candidates}
-    assert dropped.paths["src/main.py"].candidates == ()
+    assert any(candidate.confidence < 0.5 for candidate in dropped.paths["src/main.py"].candidates)
+    assert "bob@example.com" in {
+        candidate.handle for candidate in dropped.paths["src/main.py"].candidates
+    }

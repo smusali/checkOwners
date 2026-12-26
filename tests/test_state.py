@@ -243,6 +243,9 @@ def test_load_ownership_roundtrip(repo: Path) -> None:
     assert loaded_owner.freshness.status == "stable"
     assert loaded_owner.freshness.active_expertise == pytest.approx(0.9)
     assert loaded_owner.freshness.half_life_days == pytest.approx(400.0)
+    candidates = loaded.paths["src/auth.py"].candidates
+    assert [entry.handle for entry in candidates] == ["@alice", "@carol"]
+    assert candidates[1].ownership_score == pytest.approx(0.2)
     decay = loaded.paths["src/auth.py"].decay_warnings[0]
     assert decay.handle == "@bob"
     assert decay.days_since_last_commit == 200

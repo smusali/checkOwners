@@ -125,8 +125,9 @@ def analyze_ownership(
     omitted, ``git.resolve_as_of(None, repo_root)`` supplies it (SOURCE_DATE_EPOCH
     or HEAD, never the wall clock). ``analysis_ref`` is the commit SHA; when
     omitted, HEAD is used. ``pathspec`` limits git log and blame to those
-    paths. ``retain_all`` stores every scored author on ``candidates``;
-    inferred ``owners`` still apply the confidence threshold and top-N cap.
+    paths. ``candidates`` stores every scored author; ``retain_all`` also keeps
+    paths whose authors all fall below the confidence threshold. Inferred
+    ``owners`` still apply the confidence threshold and top-N cap.
     ``incremental`` replays a stored baseline when one is usable.
     ``revision`` logs and blames that commit instead of HEAD.
     ``mass_revs`` is passed through to blame; an empty tuple skips the scan.
@@ -525,7 +526,7 @@ def _build_path_ownerships(
             owners=top,
             qualified_owner_count=qualified_owner_count,
             decay_warnings=decay,
-            candidates=entries if retain_all else (),
+            candidates=entries,
             scored_owners=filtered,
             change_events=events,
             cadence_days=cadence,

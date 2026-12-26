@@ -140,6 +140,11 @@ def test_validate_strips_inline_confidence_comment(tmp_path: Path) -> None:
     )
     errors = validate_codeowners(tmp_path)
     assert errors == []
+    _write_codeowners(
+        tmp_path,
+        "*\t@alice\t# default owner\n/web/\t@bob # web team\n/docs/ @carol\t#docs\n",
+    )
+    assert validate_codeowners(tmp_path) == []
 
 
 _RELATIVE_CODEOWNERS = (

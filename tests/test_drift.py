@@ -32,6 +32,7 @@ from tests.conftest import (
     declared_ownership,
     drift_config,
     owner_entry,
+    ownership_map,
     regression_analysis_config,
     script_regression_repo,
     write_codeowners,
@@ -150,11 +151,30 @@ def test_removed_owner_scores_full_delta(git_repo: GitRepo) -> None:
     ownership = declared_ownership({"src/main.py": (owner_entry("@alice", 0.9),)})
     result = _compare(git_repo, ownership, "src/main.py", codeowners="src/ @alice @departed\n")
     assert len(result.changed) == 1
-    assert result.changed[0].confidence_delta == 1.0
+    assert result.changed[0].confidence_delta == 0.3
     assert result.changed[0].line_number == 1
     assert result.changed[0].owners == ("@alice", "@departed")
     assert result.changed[0].qualified_owner_count == 1
     assert result.changed[0].reason == "owners diverge on 1 of 1 covered path(s) (line 1)"
+    slipped = owner_entry("@kevin", 0.29)
+    held = owner_entry("@alice", 0.50)
+    slipped_map = ownership_map(
+        {
+            "src/main.py": PathOwnership(
+                owners=(held,),
+                qualified_owner_count=1,
+                candidates=(held, slipped),
+            )
+        }
+    )
+    slipped_result = _compare(
+        git_repo,
+        slipped_map,
+        "src/main.py",
+        codeowners="src/ @alice @kevin\n",
+        config=drift_config(min_delta=0.2),
+    )
+    assert slipped_result.changed == ()
 
 
 def test_ownerless_rule_exempts_paths(git_repo: GitRepo) -> None:

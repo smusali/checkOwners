@@ -1039,6 +1039,10 @@
 <p>Patch releases stay on the 0.7.x line.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Commands resolve the git work-tree root, so a run from a subdirectory reads the same CODEOWNERS, config, and history as a run from the top level.</li>
+<li>CLI path arguments are normalized to repo-relative POSIX form, including <code>./</code> prefixes, a leading <code>/</code>, and backslash separators.</li>
+<li><code>drift</code> and <code>github-action</code> exit 2 when no CODEOWNERS file exists, instead of comparing against an empty rule set.</li>
+<li><code>audit</code> reports a missing CODEOWNERS file on its own row, skips checks that need the file, and uses <code>truck-factor</code> for the concentration row.</li>
 <li>The reusable workflow runs from another repository: it requests only <code>contents: read</code>, loads the Action from this repository, and exposes the Action inputs and outputs.</li>
 <li>The Action uploads a uniquely named artifact and writes report files under the runner temp directory, so a second invocation does not fail and the checkout is left alone.</li>
 <li>Declared dependency floors install and run: <code>typer&gt;=0.26.1</code>, <code>rich&gt;=13.8.0</code>, <code>networkx&gt;=3.2.1</code>, and <code>pyyaml&gt;=6.0.4</code>.</li>

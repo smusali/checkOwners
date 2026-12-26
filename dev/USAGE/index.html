@@ -820,6 +820,10 @@ deletes analysis state, graph files, and blame files, and <code>cache purge</cod
 everything including handle files and the identity graph. Those files are
 evicted oldest first above 256 MiB together.</p>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
+<p>Every command resolves the git work-tree root, so it can run from any directory
+inside the repository. <code>PATH</code> arguments are read relative to the current
+directory, then stored as repo-relative POSIX paths. A leading <code>/</code> still means
+from the repository root.</p>
 <table>
 <thead>
 <tr>
@@ -830,7 +834,7 @@ evicted oldest first above 256 MiB together.</p>
 <tbody>
 <tr>
 <td><code>audit</code></td>
-<td>Every doctor row plus inference: drift, concentration, decay, unowned paths. Bare <code>checkowners</code> runs it</td>
+<td>Every doctor row plus inference: drift, concentration, decay, unowned paths. Bare <code>checkowners</code> runs it. A missing CODEOWNERS file is <code>missing-codeowners</code>; concentration is <code>truck-factor</code></td>
 </tr>
 <tr>
 <td><code>doctor</code></td>
@@ -1049,7 +1053,7 @@ key exits 2 and names the line.</p>
 <p><code>policy.drift</code> covers <code>stale</code> and <code>changed</code>, <code>unowned</code> covers <code>missing</code>,
 <code>unowned-file</code>, and <code>observed-unowned</code>, <code>single_expert</code> covers <code>single-expert</code>,
 and <code>invalid_owner</code> covers <code>invalid-owner</code>, <code>owner-permission</code>,
-<code>invisible-team</code>, <code>empty-team</code>, and <code>file-size</code>. With both set, <code>fail</code> decides
+<code>invisible-team</code>, <code>empty-team</code>, <code>file-size</code>, and <code>missing-codeowners</code>. With both set, <code>fail</code> decides
 the exit and <code>severity</code> is what the report shows. A path under <code>security.paths</code>
 blocks when its effective owner count is below <code>minimum_effective_owners</code>, when
 it has no declared owner, or when no owner is <code>stable</code>. The token is never read

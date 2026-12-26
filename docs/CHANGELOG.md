@@ -30,6 +30,7 @@ Patch releases stay on the 0.7.x line.
 - The Action installs on Python 3.15 because `PyYAML` is pinned to a release with `cp315` wheels.
 - `checkowners-sarif-upload` skips fork pull requests instead of failing checkout of untrusted SHAs.
 - The sdist includes `action.yml`, so the packaged test suite can run.
+- Documentation links and the command schema `$id` use `https://smusali.dev/checkOwners/`, and the schema is published with the docs site.
 
 ### Changed
 

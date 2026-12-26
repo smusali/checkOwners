@@ -10,7 +10,7 @@ Start from a
 or any [open issue](https://github.com/smusali/checkowners/issues). Every
 planned change is an issue labeled for the release it ships in, and its blocked-by
 list names what has to merge first. Usage questions go to
-[Discussions](https://github.com/smusali/checkowners/discussions/categories/q-a).
+[Issues](https://github.com/smusali/checkowners/issues).
 
 ## Quick start
 

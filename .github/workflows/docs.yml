@@ -41,6 +41,25 @@ jobs:
       - name: Build the site
         run: uv run mkdocs build
 
+      - name: Stage the built site at the Pages path
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pages/checkOwners"
+          cp -R site/. "${RUNNER_TEMP}/pages/checkOwners/"
+
+      - name: Check documentation links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          fail: true
+          args: >-
+            --no-progress
+            --root-dir ${{ runner.temp }}/pages
+            --remap "https://smusali.dev/checkOwners/ file://${{ runner.temp }}/pages/checkOwners/"
+            pyproject.toml
+            README.md
+            docs
+            schemas/commands.schema.json
+            ${{ runner.temp }}/pages/checkOwners
+
 
   deploy:
     timeout-minutes: 15

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://smusali.github.io/checkowners/schemas/commands.schema.json",
+  "$id": "https://smusali.dev/checkOwners/schemas/commands.schema.json",
   "$defs": {
     "stringList": {
       "type": "array",

@@ -1,8 +1,10 @@
 site_name: checkOwners
-site_url: https://smusali.github.io/checkowners/
+site_url: https://smusali.dev/checkOwners/
 repo_url: https://github.com/smusali/checkowners
 repo_name: smusali/checkowners
 docs_dir: docs
+hooks:
+  - tools/mkdocs_hooks.py
 
 theme:
   name: material

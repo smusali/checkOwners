@@ -13,7 +13,7 @@ Patch releases stay on the 0.7.x line.
 ### Fixed
 
 - Commands resolve the git work-tree root, so a run from a subdirectory reads the same CODEOWNERS, config, and history as a run from the top level.
-- CLI path arguments are normalized to repo-relative POSIX form, including `./` prefixes and backslash separators.
+- CLI path arguments are normalized to repo-relative POSIX form, including `./` prefixes, a leading `/`, and backslash separators.
 - `drift` and `github-action` exit 2 when no CODEOWNERS file exists, instead of comparing against an empty rule set.
 - `audit` reports a missing CODEOWNERS file on its own row, skips checks that need the file, and uses `truck-factor` for the concentration row.
 - The reusable workflow runs from another repository: it requests only `contents: read`, loads the Action from this repository, and exposes the Action inputs and outputs.

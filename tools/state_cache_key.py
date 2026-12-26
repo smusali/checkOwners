@@ -14,8 +14,6 @@ from pathlib import Path
 
 from checkowners import __version__
 from checkowners.config import load_config
-from checkowners.errors import IntegrationError
-from checkowners.git import work_tree_root
 from checkowners.storage import (
     config_hash,
     repository_identity,
@@ -50,11 +48,11 @@ def main() -> int:
         print("::error::GITHUB_OUTPUT is required", file=sys.stderr)
         return 1
     commit = _merge_base()
-    try:
-        repo_root = work_tree_root()
-    except IntegrationError:
+    toplevel = _git("rev-parse", "--show-toplevel")
+    if not toplevel:
         print("::error::could not compute the state cache key", file=sys.stderr)
         return 1
+    repo_root = Path(toplevel).resolve()
     identity = repository_identity(repo_root)
     digest = config_hash(load_config(repo_root))
     if not commit or not identity or not digest:

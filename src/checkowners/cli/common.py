@@ -685,6 +685,8 @@ def _normalize_cli_literal(text: str, repo_root: Path, *, trailing: bool) -> str
         if resolved.exists() or not text.startswith("/"):
             _reject_cli_path(text)
         return _normalize_cli_relative(text.lstrip("/"), root, root, trailing=trailing)
+    if text.startswith("/"):
+        return _normalize_cli_relative(text.lstrip("/"), root, root, trailing=trailing)
     return _normalize_cli_relative(text, Path.cwd(), root, trailing=trailing)
 
 

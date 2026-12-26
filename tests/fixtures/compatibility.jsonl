@@ -2500,6 +2500,8 @@
 {"kind":"match","category":"nested directories","pattern":"docs/baz","path":"README.md","expected":false}
 {"kind":"rule","category":"comments","content":"# comment\n*.js @js-owner\n","path":"app.js","expected_owners":["@js-owner"]}
 {"kind":"rule","category":"comments","content":"*.py @dev # alice(0.92) bob(0.71)\n","path":"main.py","expected_owners":["@dev"]}
+{"kind":"rule","category":"comments","content":"*.py\t@dev\t# tab comment\n","path":"main.py","expected_owners":["@dev"]}
+{"kind":"rule","category":"comments","content":"*.py @dev\t\t# tabs\n","path":"main.py","expected_owners":["@dev"]}
 {"kind":"rule","category":"comments","content":"# only a comment\n\n","path":"README.md","expected_owners":null}
 {"kind":"rule","category":"escaped spaces","content":"docs/getting\\ started.md @docs-team\n","path":"docs/getting started.md","expected_owners":["@docs-team"]}
 {"kind":"rule","category":"escaped spaces","content":"my\\ file.txt @alice\n","path":"pkg/my file.txt","expected_owners":["@alice"]}

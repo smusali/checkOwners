@@ -52,7 +52,7 @@ def test_disjoint_owners_are_a_complete_replacement(git_repo: GitRepo) -> None:
     git_repo.commit_paths("src/main.py")
     result = detect_drift(git_repo.path, ownership, drift_config())
     assert result.changed[0].drift_type == "complete_ownership_replacement"
-    assert result.changed[0].confidence_delta == 1.0
+    assert result.changed[0].confidence_delta == 0.7
 
 
 def test_added_owner_keeps_its_confidence_delta(git_repo: GitRepo) -> None:

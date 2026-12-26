@@ -204,14 +204,17 @@ def _marker_error(line_number: int, marker: str, problem: str = "") -> Codeowner
     )
 
 
+_INLINE_COMMENT = re.compile(r"(?<!\\)\s+#")
+
+
 def strip_inline_comment(line: str) -> str:
-    """Drop an inline comment; a `#` only counts when at start or after space."""
+    """Drop an inline comment; a `#` only counts when at start or after whitespace."""
     if line.lstrip().startswith("#"):
         return ""
-    marker = line.find(" #")
-    if marker != -1:
-        return line[:marker]
-    return line
+    match = _INLINE_COMMENT.search(line)
+    if match is None:
+        return line
+    return line[: match.start()]
 
 
 def split_escaped(line: str) -> list[str]:

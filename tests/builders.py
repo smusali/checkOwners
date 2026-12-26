@@ -179,7 +179,20 @@ def stored_ownership() -> OwnershipMap:
         days_since_last_commit=200,
         historical_confidence=0.4,
     )
-    path = PathOwnership(owners=(owner,), qualified_owner_count=1, decay_warnings=(decay,))
+    slipped = OwnerEntry(
+        handle="@carol",
+        ownership_score=0.2,
+        last_commit=NOW,
+        commits=2,
+        evidence_quality=1.0,
+    )
+    path = PathOwnership(
+        owners=(owner,),
+        qualified_owner_count=1,
+        decay_warnings=(decay,),
+        candidates=(owner, slipped),
+        scored_owners=(owner,),
+    )
     return ownership_map({"src/auth.py": path})
 
 

@@ -344,6 +344,9 @@ def test_gitlab_section_ignores_a_blank_line() -> None:
 def test_strip_inline_comment_cuts_at_the_first_spaced_hash() -> None:
     assert strip_inline_comment("  # comment") == ""
     assert strip_inline_comment("a # b # c") == "a"
+    assert strip_inline_comment("a\t# tab") == "a"
+    assert strip_inline_comment("a\t\t# tabs") == "a"
+    assert strip_inline_comment("notes/#draft.md") == "notes/#draft.md"
     assert strip_inline_comment("keep") == "keep"
 
 

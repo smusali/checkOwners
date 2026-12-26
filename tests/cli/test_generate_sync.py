@@ -66,6 +66,8 @@ def test_baseline_create_records_the_current_findings(cli: Cli) -> None:
 
 
 def test_a_baseline_is_reused_by_drift(cli: Cli) -> None:
+    generated = cli.json("generate", "--force")
+    cli.codeowners(generated.text("content"))
     created = cli.json("baseline", "create")
     baseline = created.text("path")
     first = cli.run("drift")

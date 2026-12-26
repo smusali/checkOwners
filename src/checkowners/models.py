@@ -39,6 +39,7 @@ FindingRule = Literal[
     "ruleset",
     "decayed-owner",
     "orphaned-owner",
+    "missing-codeowners",
 ]
 PolicyLevel = Literal["error", "warning"]
 PolicyCheck = Literal[

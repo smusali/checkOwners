@@ -79,7 +79,7 @@ def _write_config(tmp_path: Path, content: str) -> Path:
 def _privacy_repo(tmp_path: Path) -> GitRepo:
     repo = GitRepo.create(tmp_path / "repo")
     repo.commit_files(
-        {"foo.py": "print(1)\n"},
+        {"foo.py": "print(1)\n", "CODEOWNERS": "* @dev\n"},
         "add foo",
         author="Dev",
         email=_ALICE,

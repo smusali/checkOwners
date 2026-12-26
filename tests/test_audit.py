@@ -194,10 +194,8 @@ def _mapped(paths: dict[str, PathOwnership]) -> OwnershipMap:
 
 
 def test_audit_rows_cover_failures_and_warnings(tmp_path: Path) -> None:
-    outside = Path("/no/such/codeowners")
     oversized = replace(
         _facts(tmp_path, "* @alice\n"),
-        codeowners_path=outside,
         file_bytes=CODEOWNERS_SIZE_LIMIT + 1,
         head_branch="",
         base_branch="",
@@ -224,7 +222,7 @@ def test_audit_rows_cover_failures_and_warnings(tmp_path: Path) -> None:
     assert _row(report, "invalid-owner").status == "unverifiable"
     assert "alice@example.com" in _row(report, "owner-permission").summary
     assert _row(report, "unowned-file").status == "unverifiable"
-    assert _row(report, "self-protection").status == "unverifiable"
+    assert _row(report, "self-protection").status == "ok"
     assert _row(report, "ruleset").status == "warn"
     assert _row(report, "ruleset").findings[0].path == "branch"
     assert _row(report, "changed").summary == "Drift was not compared."

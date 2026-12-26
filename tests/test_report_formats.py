@@ -68,6 +68,7 @@ def test_rule_ids_stay_stable() -> None:
         "checkowners/ruleset",
         "checkowners/decayed-owner",
         "checkowners/orphaned-owner",
+        "checkowners/missing-codeowners",
     )
 
 

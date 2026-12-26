@@ -38,7 +38,9 @@ from checkowners.cli.common import (
     _person,
     _positive_entry_limit,
     _publish_action_failure,
+    _repo_root,
     _report_notice,
+    _require_codeowners,
     _scrubbed,
     _scrubbed_annotations,
     _severity_style,
@@ -222,8 +224,9 @@ def github_action(
     decay_count = 0
     try:
         config = _drift_override(_load_config(), fail_on_drift)
-        repo_root = Path.cwd()
+        repo_root = _repo_root()
         codeowners_path = find_codeowners_path(repo_root)
+        _require_codeowners(codeowners_path)
         ownership = _load_or_analyze(config, repo_root)
         cap = config.analysis.top_n_owners
         result = detect_command_drift(repo_root, ownership, config, codeowners_path)
@@ -361,7 +364,7 @@ def github_action(
 def identity_audit(json_output: JsonOption = False) -> None:
     """List probable duplicate identities in this repository."""
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     graph = load_identity_graph(repo_root)
     records = audit_records(
         _audit_identities(repo_root, config, graph),
@@ -388,7 +391,7 @@ def identity_audit(json_output: JsonOption = False) -> None:
 @identity.command("merge")
 def identity_merge(left: str, right: str, into: str) -> None:
     """Combine two identities into one and record the merge."""
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     graph = apply_merge(load_identity_graph(repo_root), left, right, into)
     save_identity_graph(repo_root, graph)
     console.print(f"Merged {_person(left)} and {_person(right)} into {_person(into)}.")
@@ -397,7 +400,7 @@ def identity_merge(left: str, right: str, into: str) -> None:
 @identity.command("unmerge")
 def identity_unmerge(left: str, right: str) -> None:
     """Restore the records from a recorded merge and keep the pair separate."""
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     current = load_identity_graph(repo_root)
     updated = revert_merge(current, left, right)
     if updated is current:
@@ -449,7 +452,7 @@ def report(
 ) -> None:
     """Write a self-contained offline HTML ownership report."""
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     ownership = _load_or_analyze(config, repo_root)
     codeowners_path = find_codeowners_path(repo_root)
     text = read_codeowners(codeowners_path) if codeowners_path.is_file() else ""

@@ -44,7 +44,14 @@ def test_audit_reports_a_row_per_rule(cli: Cli) -> None:
 def test_audit_without_a_codeowners_file_reports_findings(cli: Cli) -> None:
     result = cli.run("audit")
     assert result.exit_code == 3
-    assert "CODEOWNERS file not found" in result.stdout
+    assert "No CODEOWNERS file found" in result.stdout
+    assert "missing-codeowners" in result.stdout
+    assert "skip: branch: no CODEOWNERS file" in result.stdout
+    payload = cli.json("audit")
+    rules = [row.text("rule") for row in payload.rows("rows")]
+    assert rules.count("single-expert") == 1
+    assert "truck-factor" in rules
+    assert payload.rows("rows")[0].text("rule") == "missing-codeowners"
 
 
 def test_exit_zero_hides_findings_only(cli: Cli) -> None:
@@ -52,7 +59,7 @@ def test_exit_zero_hides_findings_only(cli: Cli) -> None:
     hidden = cli.run("--exit-zero", "audit")
     assert findings.exit_code == 3
     assert hidden.exit_code == 0
-    assert "CODEOWNERS file not found" in hidden.stdout
+    assert "No CODEOWNERS file found" in hidden.stdout
 
 
 def test_doctor_adds_configuration_rows(cli: Cli) -> None:
@@ -102,6 +109,42 @@ def test_explain_path_reports_an_unowned_path(cli: Cli) -> None:
     payload = cli.json("explain-path", "src/app.py")
     assert payload["winner"] is None
     assert payload.rows("matches") == []
+
+
+def test_explain_path_accepts_common_spellings(cli: Cli) -> None:
+    cli.codeowners("* @alice\n/docs/ @bob\n")
+    winners = []
+    for spelling in ("docs/guide.md", "./docs/guide.md", "docs\\guide.md", "/docs/guide.md"):
+        payload = cli.json("explain-path", spelling)
+        winner = payload.child("winner")
+        winners.append((winner.text("pattern"), winner.strings("owners")))
+        assert payload.text("path") == "docs/guide.md"
+    assert winners == [("/docs/", ["@bob"])] * 4
+    outside = cli.run("explain-path", "../outside.md")
+    assert outside.exit_code == 2
+
+
+def test_commands_from_a_subdirectory_use_the_repository_root(
+    cli: Cli,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cli.codeowners("* @alice\n/docs/ @bob\n")
+    nested = cli.repo.path / "src"
+    monkeypatch.chdir(nested)
+    printed = cli.json("print")
+    assert "src/app.py" in printed.child("paths")
+    assert printed.text("repository") == cli.repo.path.name
+    validated = cli.run("validate")
+    assert validated.exit_code == 0
+    explained = cli.json("explain-path", "guide.md")
+    assert explained.child("winner").text("pattern") == "*"
+    drifted = cli.json("drift")
+    rooted = None
+    monkeypatch.chdir(cli.repo.path)
+    rooted = cli.json("drift")
+    assert drifted.flag("drift_detected") == rooted.flag("drift_detected")
+    assert drifted.text("severity") == rooted.text("severity")
+    assert drifted.text("repository") == cli.repo.path.name
 
 
 def test_offline_names_the_unavailable_evidence(cli: Cli) -> None:

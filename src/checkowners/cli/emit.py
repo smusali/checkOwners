@@ -37,6 +37,7 @@ from checkowners.cli.common import (
     _load_config,
     _MachineFormat,
     _repo_id,
+    _repo_root,
     _scrubbed,
     _stamp_output,
     console,
@@ -469,7 +470,7 @@ def _emit_change(
     long: bool,
 ) -> None:
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     try:
         if number is not None:
             paths, base = _pull_request_change(repo_root, number)

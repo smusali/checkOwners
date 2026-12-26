@@ -426,6 +426,7 @@ def test_baseline_create_reports_its_default_path(cli: Cli) -> None:
 
 
 def test_a_missing_baseline_file_exits_two(cli: Cli) -> None:
+    cli.codeowners(_STALE)
     result = cli.run("drift", "--baseline", "missing.json")
     assert result.exit_code == 2
     assert "not found" in result.stdout

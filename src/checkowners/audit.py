@@ -26,7 +26,11 @@ from checkowners.validate import (
     compare_codeowners_syntax,
 )
 
-RowStatus = Literal["ok", "warn", "fail", "unverifiable"]
+RowStatus = Literal["ok", "warn", "fail", "unverifiable", "skip"]
+_NO_CODEOWNERS = "no CODEOWNERS file"
+_MISSING_CODEOWNERS = (
+    "No CODEOWNERS file found (checked .github/, root, docs/). Run checkowners generate."
+)
 CODEOWNERS_SIZE_LIMIT = 3_145_728
 
 
@@ -92,19 +96,38 @@ class EnvironmentFacts:
 
 def build_audit(facts: AuditFacts) -> AuditReport:
     relative = _relative(facts.repo_root, facts.codeowners_path)
-    rows: list[AuditRow] = [
-        _branch_row(facts),
-        _size_row(facts, relative),
-        _syntax_row(facts, relative),
-        _access_row(facts),
-        *_team_rows(facts),
-        _shadow_row(facts, relative),
-        _coverage_row(facts),
-        _dead_row(facts),
-        _bus_row(facts),
-    ]
+    missing = not facts.codeowners_path.is_file()
+    rows: list[AuditRow] = []
+    if missing:
+        rows.append(_missing_codeowners_row(relative))
+        rows.extend(
+            (
+                _skip("branch"),
+                _skip("file-size"),
+                _skip("invalid-owner"),
+                _skip("owner-permission"),
+                _skip("empty-team"),
+                _skip("shadowed-rule"),
+                _skip("unowned-file"),
+                _skip("stale"),
+            )
+        )
+    else:
+        rows.extend(
+            (
+                _branch_row(facts),
+                _size_row(facts, relative),
+                _syntax_row(facts, relative),
+                _access_row(facts),
+                *_team_rows(facts),
+                _shadow_row(facts, relative),
+                _coverage_row(facts),
+                _dead_row(facts),
+            )
+        )
+    rows.append(_bus_row(facts))
     if facts.include_inference:
-        rows.extend(_inference_rows(facts, relative))
+        rows.extend(_inference_rows(facts, relative, missing=missing))
     return AuditReport(rows=tuple(rows), codeowners_uri=relative or "CODEOWNERS")
 
 
@@ -235,7 +258,24 @@ def without_hidden(
     return replace(report, rows=tuple(kept))
 
 
-def _inference_rows(facts: AuditFacts, relative: str) -> tuple[AuditRow, ...]:
+def _inference_rows(
+    facts: AuditFacts,
+    relative: str,
+    *,
+    missing: bool,
+) -> tuple[AuditRow, ...]:
+    if missing:
+        return (
+            _skip("duplicate-rule"),
+            _skip("broad-rule"),
+            _skip("self-protection"),
+            _ruleset_row(facts),
+            _skip("changed"),
+            _concentration_row(facts),
+            _skip("decayed-owner"),
+            _orphan_row(facts),
+            _observed_row(facts),
+        )
     return (
         _duplicate_row(facts),
         _broad_row(facts),
@@ -247,6 +287,21 @@ def _inference_rows(facts: AuditFacts, relative: str) -> tuple[AuditRow, ...]:
         _orphan_row(facts),
         _observed_row(facts),
     )
+
+
+def _missing_codeowners_row(relative: str) -> AuditRow:
+    path = relative or ".github/CODEOWNERS"
+    return _row(
+        "missing-codeowners",
+        "fail",
+        _MISSING_CODEOWNERS,
+        path=path,
+        findings=(_one("missing-codeowners", path),),
+    )
+
+
+def _skip(rule: str) -> AuditRow:
+    return _row(rule, "skip", _NO_CODEOWNERS)
 
 
 def _branch_row(facts: AuditFacts) -> AuditRow:
@@ -539,7 +594,7 @@ def _drift_row(facts: AuditFacts) -> AuditRow:
 
 def _concentration_row(facts: AuditFacts) -> AuditRow:
     if facts.ownership is None:
-        return _row("single-expert", "unverifiable", _analysis_reason(facts))
+        return _row("truck-factor", "unverifiable", _analysis_reason(facts))
     threshold = facts.config.risk.truck_factor_thresholds[0]
     hot: list[str] = []
     for path, ownership in facts.ownership.paths.items():
@@ -548,10 +603,10 @@ def _concentration_row(facts: AuditFacts) -> AuditRow:
         if share.top_owner_share >= threshold:
             hot.append(path)
     if not hot:
-        return _row("single-expert", "ok", "No path concentrates ownership past the truck factor.")
+        return _row("truck-factor", "ok", "No path concentrates ownership past the truck factor.")
     findings = tuple(_one("single-expert", path) for path in hot)
     return _row(
-        "single-expert",
+        "truck-factor",
         "warn",
         f"{len(hot)} paths exceed the truck-factor share.",
         findings=findings,

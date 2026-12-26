@@ -22,6 +22,13 @@ def test_owners_reports_an_unknown_path_as_empty(cli: Cli) -> None:
     assert payload["owners"] == []
 
 
+def test_owners_accepts_a_dot_slash_path(cli: Cli) -> None:
+    canonical = cli.json("owners", "src/app.py")
+    dotted = cli.json("owners", "./src/app.py")
+    assert dotted["path"] == "src/app.py"
+    assert dotted["owners"] == canonical["owners"]
+
+
 def test_explain_decomposes_the_score_into_signals(cli: Cli) -> None:
     payload = cli.json("explain", "src/app.py")
     assert payload["path"] == "src/app.py"

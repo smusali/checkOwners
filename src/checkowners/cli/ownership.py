@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import typer
@@ -21,11 +20,13 @@ from checkowners.cli.common import (
     JsonOption,
     _aggregate,
     _analyze_analysis,
+    _cli_path,
     _confidence_style,
     _finish_analysis,
     _load_config,
     _person,
     _repo_id,
+    _repo_root,
     _report_notice,
     console,
     exit_with,
@@ -95,7 +96,7 @@ commands = typer.Typer()
 def analyze(json_output: JsonOption = False) -> None:
     """Analyze git history and rank owners by ownership score."""
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     ownership = _fresh_or_scoped(config, repo_root)
     cap = config.analysis.top_n_owners
     if json_output:
@@ -146,7 +147,7 @@ def graph(
 ) -> None:
     """Render the ownership graph in the terminal."""
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     ownership = _load_or_analyze(config, repo_root)
     graph_obj = _build_or_load_graph(repo_root, ownership, config)
     fmt = None if export is None else export.strip().lower()
@@ -203,7 +204,7 @@ def topology(
         console.print("[red]resolution must be positive[/red]")
         exit_with(ExitCode.CONFIG)
     config = _load_config()
-    ownership = _load_or_analyze(config, Path.cwd())
+    ownership = _load_or_analyze(config, _repo_root())
     declared = declared_teams_from_github(config)
     try:
         report = infer_topology(
@@ -235,12 +236,14 @@ def onboard(
 ) -> None:
     """List inferred onboarding suggestions for a codebase area."""
     config = _load_config()
-    ownership = _load_or_analyze(config, Path.cwd())
+    path = _cli_path(path)
+    repo_root = _repo_root()
+    ownership = _load_or_analyze(config, repo_root)
     report = generate_onboarding_path(
         ownership,
         config,
         target=path,
-        repo_root=Path.cwd(),
+        repo_root=repo_root,
     )
     if json_output:
         _emit_json(_onboarding_payload(report), ownership)
@@ -299,7 +302,8 @@ def explain(
         console.print("[red]Use --owner or --why-not, not both.[/red]")
         exit_with(ExitCode.CONFIG)
     config = _load_config()
-    repo_root = Path.cwd()
+    path = _cli_path(path)
+    repo_root = _repo_root()
     ownership = _analyze_target(config, repo_root, path)
     explanation = build_explanation(
         ownership,
@@ -346,7 +350,8 @@ def expertise(
 ) -> None:
     """Show the evidence ranking for a path."""
     config = _load_config()
-    ownership = _load_for_command(config, Path.cwd())
+    path = _cli_path(path)
+    ownership = _load_for_command(config, _repo_root())
     ranking = rank_expertise(ownership, path)
     if json_output:
         data = {

@@ -12,6 +12,10 @@ Patch releases stay on the 0.7.x line.
 
 ### Fixed
 
+- Commands resolve the git work-tree root, so a run from a subdirectory reads the same CODEOWNERS, config, and history as a run from the top level.
+- CLI path arguments are normalized to repo-relative POSIX form, including `./` prefixes, a leading `/`, and backslash separators.
+- `drift` and `github-action` exit 2 when no CODEOWNERS file exists, instead of comparing against an empty rule set.
+- `audit` reports a missing CODEOWNERS file on its own row, skips checks that need the file, and uses `truck-factor` for the concentration row.
 - The reusable workflow runs from another repository: it requests only `contents: read`, loads the Action from this repository, and exposes the Action inputs and outputs.
 - The Action uploads a uniquely named artifact and writes report files under the runner temp directory, so a second invocation does not fail and the checkout is left alone.
 - Declared dependency floors install and run: `typer>=0.26.1`, `rich>=13.8.0`, `networkx>=3.2.1`, and `pyyaml>=6.0.4`.

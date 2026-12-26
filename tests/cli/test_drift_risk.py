@@ -45,6 +45,12 @@ def test_drift_rejects_an_unknown_format(cli: Cli) -> None:
     assert result.exit_code == 2
 
 
+def test_drift_exits_when_codeowners_is_missing(cli: Cli) -> None:
+    result = cli.run("drift")
+    assert result.exit_code == 2
+    assert "No CODEOWNERS file found" in result.stdout
+
+
 def test_sarif_names_the_published_sarif_release(cli: Cli) -> None:
     cli.codeowners(_STALE)
     result = cli.run("drift", "--format", "sarif")

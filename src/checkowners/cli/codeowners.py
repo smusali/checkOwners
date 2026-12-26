@@ -26,6 +26,7 @@ from checkowners.cli.common import (
     FormatOption,
     JsonOption,
     _aggregate,
+    _cli_path,
     _codeowners_rules,
     _finish_analysis,
     _generate_or_exit,
@@ -36,6 +37,7 @@ from checkowners.cli.common import (
     _policy_as_of,
     _read_codeowners,
     _repo_relative,
+    _repo_root,
     _report_notice,
     _tracked_paths,
     codeowners_ownership,
@@ -118,7 +120,7 @@ def generate(
     config = _load_config()
     if allow_broad_patterns:
         config = replace(config, output=replace(config.output, allow_broad_patterns=True))
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     codeowners_path = find_codeowners_path(repo_root)
     ensure_overwrite_safe(codeowners_path, config.output.header, force=force)
     ownership = _run_analyze(config, repo_root)
@@ -152,7 +154,7 @@ def generate(
 def print_cmd(json_output: JsonOption = False) -> None:
     """Print inferred ownership to stdout."""
     config = _load_config()
-    ownership = _run_analyze(config, Path.cwd())
+    ownership = _run_analyze(config, _repo_root())
     cap = config.analysis.top_n_owners
     if json_output:
         _emit_json(
@@ -187,7 +189,7 @@ def validate(
     """Validate CODEOWNERS file syntax."""
     fmt = _output_format(json_output, output_format)
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     codeowners_path = find_codeowners_path(repo_root)
     chosen = require_dialect(dialect)
     errors = validate_codeowners(repo_root, codeowners_path=codeowners_path, dialect=chosen)
@@ -237,7 +239,8 @@ def explain_path(
     json_output: JsonOption = False,
 ) -> None:
     """Show which CODEOWNERS rule owns a path, and the full match chain."""
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
+    path = _cli_path(path)
     codeowners_path = find_codeowners_path(repo_root)
     if not codeowners_path.exists():
         console.print(f"[red]No CODEOWNERS file found at {codeowners_path}.[/red]")
@@ -291,7 +294,7 @@ def baseline_create(
 ) -> None:
     """Write current findings to an accepted-findings file."""
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     codeowners_path = find_codeowners_path(repo_root)
     ownership = _run_analyze(config, repo_root)
     result = detect_command_drift(repo_root, ownership, config, codeowners_path)
@@ -354,7 +357,7 @@ def sync(
     config = _load_config()
     if allow_broad_patterns:
         config = replace(config, output=replace(config.output, allow_broad_patterns=True))
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     codeowners_path = find_codeowners_path(repo_root)
     ensure_overwrite_safe(codeowners_path, config.output.header, force=force)
     ownership = _run_analyze(config, repo_root)

@@ -48,8 +48,13 @@ def main() -> int:
         print("::error::GITHUB_OUTPUT is required", file=sys.stderr)
         return 1
     commit = _merge_base()
-    identity = repository_identity(Path.cwd())
-    digest = config_hash(load_config())
+    toplevel = _git("rev-parse", "--show-toplevel")
+    if not toplevel:
+        print("::error::could not compute the state cache key", file=sys.stderr)
+        return 1
+    repo_root = Path(toplevel).resolve()
+    identity = repository_identity(repo_root)
+    digest = config_hash(load_config(repo_root))
     if not commit or not identity or not digest:
         print("::error::could not compute the state cache key", file=sys.stderr)
         return 1

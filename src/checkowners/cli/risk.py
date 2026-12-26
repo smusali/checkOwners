@@ -21,6 +21,7 @@ from checkowners.cli.common import (
     FormatOption,
     JsonOption,
     _analysis_stamp,
+    _cli_path,
     _finish_analysis,
     _gap_findings,
     _is_machine,
@@ -29,7 +30,9 @@ from checkowners.cli.common import (
     _owners_with_status,
     _remove_statuses,
     _repo_relative,
+    _repo_root,
     _report_notice,
+    _require_codeowners,
     _roster,
     _severity_style,
     _severity_with_hysteresis,
@@ -113,8 +116,9 @@ def drift(
     """Detect drift between inferred and current CODEOWNERS."""
     fmt = _output_format(json_output, output_format)
     config = _load_config()
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     codeowners_path = find_codeowners_path(repo_root)
+    _require_codeowners(codeowners_path)
     ownership = _fresh_or_scoped(config, repo_root)
     result = detect_command_drift(repo_root, ownership, config, codeowners_path)
     bus = compute_qualified_owners(ownership, config, target=None)
@@ -141,6 +145,7 @@ def drift(
         config=config,
         analysis_completeness=completeness,
         analysis_gaps=gaps,
+        repo_root=repo_root,
     )
     plan = format_fix_plan(result, ownership) if fix_plan else ""
     if fmt == "json":
@@ -214,6 +219,8 @@ def qualified_owners(
     json_output: JsonOption = False,
 ) -> None:
     """Count owners above the confidence threshold, capped by top_n_owners."""
+    if path is not None:
+        path = _cli_path(path)
     _qualified_owners_impl(path, all_paths, json_output)
 
 
@@ -251,7 +258,7 @@ def simulate(
         )
         exit_with(ExitCode.CONFIG)
     config = _load_config()
-    ownership = _load_cached(config, Path.cwd())
+    ownership = _load_cached(config, _repo_root())
     identities = (*identities, *_owners_with_status(ownership, statuses))
     if not identities:
         console.print(
@@ -318,7 +325,7 @@ def trends(
     """Show historical activity confidence and qualified owner count over time."""
     config = _load_config()
     cap = config.analysis.top_n_owners
-    repo_root = Path.cwd()
+    repo_root = _repo_root()
     as_of, analysis_ref = _resolve_clock(repo_root)
     try:
         report = analyze_trends(

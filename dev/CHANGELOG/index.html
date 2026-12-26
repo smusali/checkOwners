@@ -1039,6 +1039,8 @@
 <p>Patch releases stay on the 0.7.x line.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Inline comments that follow a tab are ignored, so a tab-aligned CODEOWNERS file that GitHub accepts is valid.</li>
+<li>Drift scores a declared owner who falls under <code>analysis.confidence_threshold</code> from that owner's current confidence, so a small slip is not a <code>1.0</code> delta.</li>
 <li>Commands resolve the git work-tree root, so a run from a subdirectory reads the same CODEOWNERS, config, and history as a run from the top level.</li>
 <li>CLI path arguments are normalized to repo-relative POSIX form, including <code>./</code> prefixes, a leading <code>/</code>, and backslash separators.</li>
 <li><code>drift</code> and <code>github-action</code> exit 2 when no CODEOWNERS file exists, instead of comparing against an empty rule set.</li>

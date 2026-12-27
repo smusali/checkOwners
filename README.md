@@ -6,7 +6,7 @@
 </p>
 <h1 align="center">checkOwners</h1>
 <p align="center">
-  <em>checkOwners infers who knows each part of a repository from its git history, then compares that with the CODEOWNERS file you committed.</em>
+  <em>Keep code ownership aligned with reality.</em>
 </p>
 <p align="center">
   <a href="https://github.com/smusali/checkowners/actions/workflows/ci.yml">

@@ -79,7 +79,7 @@ inputs:
       at the default to install the version that matches this Action tag.
       An empty value uses the pin, never the latest PyPI release.
     required: false
-    default: "0.7.0"
+    default: "0.8.0"
   install_spec:
     description: >-
       SECURITY-SENSITIVE. Interpolating untrusted workflow data into this
@@ -180,7 +180,7 @@ runs:
         CHECKOWNERS_INSTALL_SPEC: ${{ inputs.install_spec }}
         CHECKOWNERS_INDEX_URL: ${{ inputs.index_url }}
         CHECKOWNERS_OFFLINE: ${{ inputs.offline }}
-        CHECKOWNERS_PINNED_VERSION: "0.7.0"
+        CHECKOWNERS_PINNED_VERSION: "0.8.0"
       run: bash "${GITHUB_ACTION_PATH}/tools/install_checkowners.sh"
 
     - name: Remove staged pip lockfile

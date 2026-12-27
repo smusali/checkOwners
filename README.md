@@ -1,10 +1,24 @@
-[![CI](https://github.com/smusali/checkowners/actions/workflows/ci.yml/badge.svg)](https://github.com/smusali/checkowners/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/checkowners.svg)](https://pypi.org/project/checkowners/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/smusali/checkowners/blob/main/LICENSE)
-
-# checkOwners
-
-checkOwners infers who knows each part of a repository from its git history, then compares that with the CODEOWNERS file you committed.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/smusali/checkowners/main/assets/brand/logo-dark-256.png">
+    <img alt="checkOwners mark: three owners behind a code panel with a check badge" src="https://raw.githubusercontent.com/smusali/checkowners/main/assets/brand/logo-color-256.png" width="128">
+  </picture>
+</p>
+<h1 align="center">checkOwners</h1>
+<p align="center">
+  <em>Keep code ownership aligned with reality.</em>
+</p>
+<p align="center">
+  <a href="https://github.com/smusali/checkowners/actions/workflows/ci.yml">
+    <img src="https://github.com/smusali/checkowners/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+  <a href="https://pypi.org/project/checkowners/">
+    <img src="https://img.shields.io/pypi/v/checkowners.svg" alt="PyPI">
+  </a>
+  <a href="https://github.com/smusali/checkowners/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+  </a>
+</p>
 
 It reads git locally, sends nothing anywhere without a token, and `--offline` opens no network connection.
 

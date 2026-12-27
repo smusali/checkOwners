@@ -288,14 +288,29 @@ def suggest(
         int | None,
         typer.Option("--pr", min=1, help="Recommend reviewers for pull request N."),
     ] = None,
+    historical_failures: Annotated[
+        bool,
+        typer.Option(
+            "--historical-failures",
+            help="Add historical failure leads for --diff or --pr.",
+        ),
+    ] = False,
 ) -> None:
     """Recommend a reviewer from expertise and current load."""
     if diff is not None and pull_request is not None:
         raise typer.BadParameter("Pass either --diff or --pr.")
     if (diff is not None or pull_request is not None) and run_options().diff_only is not None:
         raise typer.BadParameter("Pass either --diff, --pr, or --diff-only.")
+    if historical_failures and diff is None and pull_request is None:
+        raise typer.BadParameter("Pass --historical-failures with --diff or --pr.")
     if diff is not None or pull_request is not None:
-        _emit_change(diff, pull_request, json_output=json_output, long=True)
+        _emit_change(
+            diff,
+            pull_request,
+            json_output=json_output,
+            long=True,
+            historical_failures=historical_failures,
+        )
         return
     _suggest_impl(json_output)
 

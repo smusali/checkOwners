@@ -49,6 +49,9 @@ _PERSON_KEYS = frozenset(
         "contributor_status",
         "former_owners",
         "identities",
+        "additional_reviewers",
+        "participants",
+        "historical_failures",
     }
 )
 

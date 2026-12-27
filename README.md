@@ -57,6 +57,12 @@ Ask who should review a change:
 checkowners suggest --diff main...HEAD
 ```
 
+Add historical failure leads for the same change:
+
+```bash
+checkowners suggest --diff main...HEAD --historical-failures
+```
+
 Commands, flags, configuration, and exit codes are in the
 [usage guide](https://github.com/smusali/checkowners/blob/main/docs/USAGE.md).
 

@@ -28,6 +28,12 @@ inputs:
     description: Emit the balance_summary output. Off unless set to true.
     required: false
     default: "false"
+  historical_failures:
+    description: >-
+      Mine historical corrective changes and add a separate pull-request
+      comment section. Off unless set to true. Does not block the job.
+    required: false
+    default: "false"
   max_output_entries:
     description: >-
       Maximum entries per list in GITHUB_OUTPUT summaries (missing, stale,
@@ -229,6 +235,7 @@ runs:
         CHECKOWNERS_INCLUDE_BUS_FACTOR: ${{ inputs.include_bus_factor }}
         CHECKOWNERS_INCLUDE_DECAY: ${{ inputs.include_decay }}
         CHECKOWNERS_INCLUDE_BALANCE: ${{ inputs.include_balance }}
+        CHECKOWNERS_HISTORICAL_FAILURES: ${{ inputs.historical_failures }}
         MAX_OUTPUT_ENTRIES: ${{ inputs.max_output_entries }}
         CHECKOWNERS_ARTIFACT_NAME: ${{ steps.artifact.outputs.name }}
       run: bash "${GITHUB_ACTION_PATH}/tools/run_action.sh"
@@ -245,6 +252,7 @@ runs:
           ${{ steps.artifact.outputs.dir }}/checkowners-report.md
           ${{ steps.artifact.outputs.dir }}/checkowners.sarif
           ${{ steps.artifact.outputs.dir }}/checkowners.junit.xml
+          ${{ steps.artifact.outputs.dir }}/historical_failures.json
         if-no-files-found: warn
 
     - name: Upload SARIF

@@ -28,6 +28,11 @@ on:
         required: false
         type: boolean
         default: false
+      historical_failures:
+        description: Add historical failure leads to the pull-request comment.
+        required: false
+        type: boolean
+        default: false
       max_output_entries:
         description: Maximum entries per list in GITHUB_OUTPUT summaries.
         required: false
@@ -133,6 +138,7 @@ jobs:
           include_bus_factor: ${{ inputs.include_bus_factor && 'true' || 'false' }}
           include_decay: ${{ inputs.include_decay && 'true' || 'false' }}
           include_balance: ${{ inputs.include_balance && 'true' || 'false' }}
+          historical_failures: ${{ inputs.historical_failures && 'true' || 'false' }}
           max_output_entries: ${{ inputs.max_output_entries }}
           fail_on_drift: ${{ inputs.fail_on_drift }}
           baseline: ${{ inputs.baseline }}

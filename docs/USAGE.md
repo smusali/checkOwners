@@ -308,7 +308,7 @@ jobs:
           mode: both
 ```
 
-`@v0` tracks the latest 0.x. `@v0.7` tracks 0.7.x. `@v0.6` stays on 0.6.x. `@v0.7.0` is the pin.
+`@v0` tracks the latest 0.x. `@v0.8` tracks 0.8.x. `@v0.7` stays on 0.7.x. `@v0.8.0` is the pin.
 
 `fetch-depth: 0` is required: a shallow clone has no history to score. A comment needs `pull-requests: write`, a code scanning upload needs `security-events: write` with `upload_sarif: true`, and a check run needs `checks: write`. Fork pull requests skip the comment and use the job summary.
 
@@ -349,7 +349,7 @@ jobs:
   owners:
     permissions:
       contents: read
-    uses: smusali/checkowners/.github/workflows/checkowners.yml@v0.7.0
+    uses: smusali/checkowners/.github/workflows/checkowners.yml@v0.8.0
     with:
       comment_on_pr: false
 ```
@@ -359,7 +359,7 @@ jobs:
 ```yaml
 repos:
   - repo: https://github.com/smusali/checkowners
-    rev: v0.7.0
+    rev: v0.8.0
     hooks:
       - id: checkowners-validate   # on a CODEOWNERS change
       - id: checkowners-drift      # on push

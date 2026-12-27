@@ -3,3 +3,6 @@
 requirements.lock linguist-generated=true
 uv.lock linguist-generated=true
 *.whl binary linguist-generated=true
+*.png binary
+*.ico binary
+*.svg binary

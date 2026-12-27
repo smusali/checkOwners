@@ -1,0 +1,21 @@
+{
+  "name": "checkOwners",
+  "short_name": "checkOwners",
+  "icons": [
+    {
+      "src": "icon-color-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-color-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#06443F"
+}

@@ -8,10 +8,11 @@ Each dated heading is the UTC calendar day that version was published to PyPI. `
 
 ## [Unreleased]
 
-Patch releases stay on the 0.7.x line.
+## [0.8.0] - 2026-12-27
 
 ### Added
 
+- The README, documentation site, and package description show the checkOwners mark.
 - `suggest --diff` and `suggest --pr` accept `--historical-failures`, which adds review leads from prior corrective patches without changing ownership scores.
 - `historical_failures` in `.github/checkowners.yml` configures that opt-in path. The default remains off.
 - The Action `historical_failures` input writes `historical_failures.json` and a separate pull-request comment section.
@@ -283,7 +284,8 @@ Pattern-aware drift, per-repository state, and local identity resolution.
 
 - `checkowners analyze`, `checkowners print`, and `checkowners generate` infer ownership from git history and write a CODEOWNERS file.
 
-[Unreleased]: https://github.com/smusali/checkowners/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/smusali/checkowners/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/smusali/checkowners/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/smusali/checkowners/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/smusali/checkowners/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/smusali/checkowners/compare/v0.5.0...v0.5.1

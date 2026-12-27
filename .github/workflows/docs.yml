@@ -54,6 +54,8 @@ jobs:
             --no-progress
             --root-dir ${{ runner.temp }}/pages
             --remap "https://smusali.dev/checkOwners/ file://${{ runner.temp }}/pages/checkOwners/"
+            --exclude "https://raw.githubusercontent.com/smusali/checkowners/main/assets/brand/logo-color-256.png"
+            --exclude "https://raw.githubusercontent.com/smusali/checkowners/main/assets/brand/logo-dark-256.png"
             pyproject.toml
             README.md
             docs

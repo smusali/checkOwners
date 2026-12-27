@@ -1,5 +1,6 @@
 site_name: checkOwners
 site_url: https://smusali.dev/checkOwners/
+site_description: Keep CODEOWNERS aligned with reality.
 repo_url: https://github.com/smusali/checkowners
 repo_name: smusali/checkowners
 docs_dir: docs
@@ -8,6 +9,23 @@ hooks:
 
 theme:
   name: material
+  logo: assets/brand/logo-dark.svg
+  favicon: assets/brand/favicon-color.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
   features:
     - navigation.instant
     - navigation.tracking
@@ -27,6 +45,9 @@ plugins:
 extra:
   version:
     provider: mike
+
+extra_css:
+  - assets/brand/brand.css
 
 markdown_extensions:
   - admonition

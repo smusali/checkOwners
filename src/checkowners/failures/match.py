@@ -6,12 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from checkowners.config import Config
-from checkowners.failures.mine import (
-    current_change_edits,
-    fingerprint_diff,
-    is_test_path,
-    language_for,
-)
+from checkowners.failures.mine import FileEdit, is_test_path, language_for
 from checkowners.failures.models import (
     AdditionalReviewer,
     EditFingerprint,
@@ -34,16 +29,12 @@ _UNAVAILABLE: frozenset[ContributorStatus] = frozenset({"former", "bot", "inacti
 
 
 def match_episodes(
-    repo_root: Path,
-    base: str,
-    head: str,
-    paths: Sequence[str],
+    edits: Sequence[FileEdit],
+    current: EditFingerprint,
     episodes: Sequence[FailureEpisode],
     config: Config,
 ) -> tuple[FailureMatch, ...]:
     """Return ranked matches between the current change and `episodes`."""
-    edits = current_change_edits(repo_root, base, head, paths)
-    current = fingerprint_diff(edits)
     current_paths = tuple(edit.path for edit in edits)
     ranked: list[tuple[tuple[float, float, float, str], FailureMatch]] = []
     for episode in episodes:

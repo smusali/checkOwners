@@ -173,17 +173,6 @@ def test_validate_committed_relative_patterns(git_repo: GitRepo) -> None:
     assert "[a-z]" in errors[0].line
 
 
-def _remote(line: int, source: str, kind: str = "Invalid pattern") -> RemoteCodeownersError:
-    return RemoteCodeownersError(
-        line=line,
-        column=1,
-        kind=kind,
-        message=kind,
-        source=source,
-        path=".github/CODEOWNERS",
-    )
-
-
 def test_compare_treats_private_branch_silence_as_inconclusive() -> None:
     compared = compare_codeowners_syntax(
         "!secret @alice\n",

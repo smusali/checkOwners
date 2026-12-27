@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 from rich.markup import escape
@@ -93,9 +93,6 @@ from checkowners.trends import (
     analyze_trends,
     trend_report_payload,
 )
-
-if TYPE_CHECKING:
-    pass
 
 commands = typer.Typer()
 

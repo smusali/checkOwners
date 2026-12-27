@@ -16,6 +16,10 @@ Patch releases stay on the 0.7.x line.
 - `historical_failures` in `.github/checkowners.yml` configures that opt-in path. The default remains off.
 - The Action `historical_failures` input writes `historical_failures.json` and a separate pull-request comment section.
 
+### Removed
+
+- Stale example media, sample JSON, and the extra sample CODEOWNERS file are gone. `examples/` now keeps the solo-maintainer and org-with-teams configs.
+
 ### Fixed
 
 - Inline comments that follow a tab are ignored, so a tab-aligned CODEOWNERS file that GitHub accepts is valid.
@@ -37,6 +41,7 @@ Patch releases stay on the 0.7.x line.
 - `checkowners-sarif-upload` skips fork pull requests instead of failing checkout of untrusted SHAs.
 - The sdist includes `action.yml`, so the packaged test suite can run.
 - Documentation links and the command schema `$id` use `https://smusali.dev/checkOwners/`, and the schema is published with the docs site.
+- The docs site no longer says checkOwners never phones home; network use stays token-gated, and `--offline` opens no connection.
 
 ### Changed
 

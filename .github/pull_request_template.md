@@ -4,7 +4,7 @@
 
 ## Tests
 
-- [ ] Tests cover the change, or this is docs or metadata only (say why below)
+Tests cover the change, or this is docs or metadata only (say why in Change).
 
 ## Docs
 

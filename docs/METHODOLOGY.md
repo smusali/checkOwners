@@ -1,8 +1,6 @@
 # Methodology
 
-checkOwners scores each (path, owner) pair from the git evidence it was able to
-collect, then compares the top owners of a path with the CODEOWNERS rule that
-covers it.
+checkOwners scores each (path, owner) pair from the git evidence it was able to collect, then compares the top owners of a path with the CODEOWNERS rule that covers it.
 
 ```mermaid
 flowchart LR
@@ -24,64 +22,34 @@ flowchart LR
 | Reviews | reviews on pulls closed inside the review lookback | 0.15 | 1.0 |
 | Change survival | current blame lines over that person's lines at their last commit | 0.15 | 1.0 |
 
-Recency proxies whether someone still works here, frequency how often they
-touch the path, blame how much of the current text is theirs, reviews the
-knowledge that reading code produces, and change survival whether their work
-outlived them.
+Recency proxies whether someone still works here, frequency how often they touch the path, blame how much of the current text is theirs, reviews the knowledge that reading code produces, and change survival whether their work outlived them.
 
 ```text
 ownership_score  = sum(wi * ai * si) / sum(wi * ai)
 evidence_quality = sum(wi * ai * ri) / sum(wi)
 ```
 
-`ai` is 1 when the signal was observed for the path and 0 otherwise, so a
-missing signal is skipped rather than scored as zero and the range stays
-`[0, 1]` either way. A person with 0% blame still has that signal available:
-that is a measured zero. `evidence_quality` is the separate question of how much
-of the configured weight was actually collected, and it is never folded into the
-score. Two owners can share a score and differ in quality.
+`ai` is 1 when the signal was observed for the path and 0 otherwise, so a missing signal is skipped rather than scored as zero and the range stays `[0, 1]` either way. A person with 0% blame still has that signal available: that is a measured zero. `evidence_quality` is the separate question of how much of the configured weight was actually collected, and it is never folded into the score. Two owners can share a score and differ in quality.
 
-Under the default `adaptive` recency strategy the half-life is the path's median
-gap between commits, clamped to the floor and ceiling. Under `fixed` it is the
-configured `half_life_days` for every path. The score is a ranking signal, not a
-calibrated probability.
+Under the default `adaptive` recency strategy the half-life is the path's median gap between commits, clamped to the floor and ceiling. Under `fixed` it is the configured `half_life_days` for every path. The score is a ranking signal, not a calibrated probability.
 
-Each owner also reports `active_expertise` (their last commit, decayed),
-`historical_expertise` (their commits over their commits plus later commits by
-others), and `maintenance_recency` (the path's last commit, decayed).
-Continuity risk is a status rather than a day count: `stable`, `inactive`,
-`superseded`, or `departed`.
+Each owner also reports `active_expertise` (their last commit, decayed), `historical_expertise` (their commits over their commits plus later commits by others), and `maintenance_recency` (the path's last commit, decayed). Continuity risk is a status rather than a day count: `stable`, `inactive`, `superseded`, or `departed`.
 
 ## Knowledge concentration
 
-Concentration is computed over every score at or above the confidence
-threshold, before the display list is truncated to `top_n_owners`. Let `pi` be
-each owner's share of the score mass on one path:
+Concentration is computed over every score at or above the confidence threshold, before the display list is truncated to `top_n_owners`. Let `pi` be each owner's share of the score mass on one path:
 
 - `top_owner_share` is `max(pi)`.
 - `effective_owners` is `1 / sum(pi^2)`, the inverse Herfindahl index.
 - `hhi` is `sum(pi^2)` and `shannon_entropy` is the entropy of `pi` in nats.
-- `truck_factor_50`, `truck_factor_75`, and `truck_factor_90` are the smallest
-  counts of highest-share owners whose shares reach each configured quantile.
+- `truck_factor_50`, `truck_factor_75`, and `truck_factor_90` are the smallest counts of highest-share owners whose shares reach each configured quantile.
 - a major contributor holds at least `0.05`; `minor_contributor_share` is the rest.
 
-`qualified_owner_count` is a different number: the owners at or above the
-threshold in the list already truncated to `top_n_owners`. It is a capped count,
-not a truck factor, and raising `top_n_owners` raises it without any code
-changing hands. The repository truck factor, reported by `simulate`, greedily
-removes the author who still covers the most files until covered files drop
-below the first truck-factor threshold.
+`qualified_owner_count` is a different number: the owners at or above the threshold in the list already truncated to `top_n_owners`. It is a capped count, not a truck factor, and raising `top_n_owners` raises it without any code changing hands. The repository truck factor, reported by `simulate`, greedily removes the author who still covers the most files until covered files drop below the first truck-factor threshold.
 
 ## Drift severity
 
-Each drift entry scores `0.40 *` the non-overlap between declared and inferred
-owners, `0.25 *` the confidence delta capped at 1, `0.15 *` the path
-criticality, `0.15` when the entry is decayed, and `0.05` when the qualified
-owner count is 1. Overlap is `team_coverage` for a team rule and the Jaccard
-overlap otherwise, so a superset of the declared owners scores below a disjoint
-set at the same delta. The default cutoffs are `0.15`, `0.35`, `0.55`, and
-`0.75` for `info`, `low`, `medium`, `high`, and `critical`, and the command
-severity is the worst entry.
+Each drift entry scores `0.40 *` the non-overlap between declared and inferred owners, `0.25 *` the confidence delta capped at 1, `0.15 *` the path criticality, `0.15` when the entry is decayed, and `0.05` when the qualified owner count is 1. Overlap is `team_coverage` for a team rule and the Jaccard overlap otherwise, so a superset of the declared owners scores below a disjoint set at the same delta. The default cutoffs are `0.15`, `0.35`, `0.55`, and `0.75` for `info`, `low`, `medium`, `high`, and `critical`, and the command severity is the worst entry.
 
 ## Terms
 

@@ -23,8 +23,7 @@ jobs:
 
       # The action always writes the job summary. On same-repo PRs it also
       # posts the drift + bus-factor comment (comment_on_pr defaults to
-      # "true"); fork PRs skip the comment. pull-requests: write is granted
-      # above for the comment and for the label step below.
+      # "true"); fork PRs skip the comment and the label step.
       - id: checkowners
         uses: ./  # zizmor: ignore[self-repository]
         with:
@@ -47,7 +46,9 @@ jobs:
 
       # Example of consuming the action's outputs for custom logic.
       - name: Add ownership-critical label
-        if: fromJson(steps.checkowners.outputs.bus_factor_summary).critical_paths[0]
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository
+          && fromJson(steps.checkowners.outputs.bus_factor_summary).critical_paths[0]
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

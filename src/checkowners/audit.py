@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Literal, TypeGuard, get_args
+from typing import Literal
 
 from checkowners.concentration import compute_qualified_owners
 from checkowners.config import (
@@ -15,6 +15,7 @@ from checkowners.models import (
     Finding,
     FindingRule,
     OwnershipMap,
+    is_finding_rule,
     knowledge_concentration,
 )
 from checkowners.patterns import CodeownersRule, matching_rules, pattern_matches
@@ -783,10 +784,6 @@ def _yes(flag: bool, label: str) -> str:
 
 
 def _as_rule(rule: str) -> FindingRule | None:
-    if _is_finding_rule(rule):
+    if is_finding_rule(rule):
         return rule
     return None
-
-
-def _is_finding_rule(rule: str) -> TypeGuard[FindingRule]:
-    return rule in get_args(FindingRule)

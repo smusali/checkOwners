@@ -66,6 +66,7 @@ dev = [
     "jsonschema>=4.18",
     "hypothesis>=6.100,<7",
     "pre-commit>=4,<5",
+    "vulture>=2.16",
 ]
 docs = [
     "mkdocs>=1.6,<2",
@@ -159,3 +160,29 @@ testpaths = ["tests"]
 addopts = ["-ra", "--strict-config", "--strict-markers"]
 xfail_strict = true
 filterwarnings = ["error"]
+
+[tool.vulture]
+paths = ["src", "tests", "tools"]
+min_confidence = 60
+ignore_decorators = ["@*.command", "@*.callback", "@pytest.fixture"]
+# TypedDict keys, dataclass fields, the package lazy loader, and the MkDocs hook
+# are used through names Vulture cannot see.
+ignore_names = [
+    "__getattr__",
+    "on_post_build",
+    "owner_delta",
+    "ownership_coverage",
+    "drift_count",
+    "signals_available",
+    "declared_observed_overlap",
+    "suggested_team",
+    "recommendation",
+    "checkowners_version",
+    "limit_bytes",
+    "current_repo_id",
+    "current_state_path",
+    "current_state_exists",
+    "compared_to",
+    "category",
+    "expected_owners",
+]

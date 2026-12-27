@@ -86,7 +86,7 @@ def _app_callback(
             help="Score recency as of this UTC instant (ISO 8601).",
         ),
     ] = None,
-    deterministic: Annotated[  # noqa: ARG001
+    deterministic: Annotated[
         bool,
         typer.Option(
             "--deterministic",
@@ -177,6 +177,7 @@ def _app_callback(
     ] = None,
 ) -> None:
     """Infer and maintain CODEOWNERS from git history."""
+    del deterministic
     clear_api_evidence()
     options = RunOptions(
         as_of=as_of,

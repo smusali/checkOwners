@@ -13,7 +13,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import typer
 from rich.progress import (
@@ -111,9 +110,6 @@ from checkowners.state import (
     reusable_ownership,
     write_state,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 def _unresolved_email_count(ownership: OwnershipMap) -> int:
@@ -338,19 +334,6 @@ def _org_members(config: Config) -> frozenset[str] | None:
     if not config.github.org:
         return None
     return organization_members(get_github_token(), config.github.org)
-
-
-def _merge_identities(
-    owners: tuple[OwnerEntry, ...],
-    email_to_handle: Mapping[str, str],
-) -> tuple[OwnerEntry, ...]:
-    """Merge owner entries whose emails resolve to the same @handle."""
-    hits = {
-        email: HandleHit(handle=handle, source="commit")
-        for email, handle in email_to_handle.items()
-        if handle
-    }
-    return merge_owners(owners, hits).owners
 
 
 def _warn_missing_api_token(config: Config) -> None:

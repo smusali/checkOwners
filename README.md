@@ -4,13 +4,12 @@
 
 # checkOwners
 
-checkOwners infers who knows each part of a repository from its git history, then
-compares that with the CODEOWNERS file you committed.
+checkOwners infers who knows each part of a repository from its git history, then compares that with the CODEOWNERS file you committed.
 
 It reads git locally, sends nothing anywhere without a token, and `--offline` opens no network connection.
 
-> This is a knowledge-risk tool, not a performance-measurement tool. Using it for
-> individual evaluation is unsupported and harmful.
+> This is a knowledge-risk tool, not a performance-measurement tool. Using it for individual evaluation is unsupported and harmful.
+
 ## Install
 
 Needs Python 3.11 to 3.15 and Git 2.23.0 or newer, on Linux, macOS, and Windows.
@@ -63,8 +62,7 @@ Add historical failure leads for the same change:
 checkowners suggest --diff main...HEAD --historical-failures
 ```
 
-Commands, flags, configuration, and exit codes are in the
-[usage guide](https://github.com/smusali/checkowners/blob/main/docs/USAGE.md).
+Commands, flags, configuration, and exit codes are in the [usage guide](https://github.com/smusali/checkowners/blob/main/docs/USAGE.md).
 
 ## In CI
 
@@ -86,13 +84,11 @@ jobs:
           comment_on_pr: false
 ```
 
-A pull-request comment also needs `pull-requests: write`, and a code scanning
-upload needs `security-events: write` with `upload_sarif: true`.
+A pull-request comment also needs `pull-requests: write`, and a code scanning upload needs `security-events: write` with `upload_sarif: true`.
 
 ## Stability
 
-Before 1.0.0, an incompatible change bumps the minor version and is listed in the
-[changelog](https://github.com/smusali/checkowners/blob/main/docs/CHANGELOG.md).
+Before 1.0.0, an incompatible change bumps the minor version and is listed in the [changelog](https://github.com/smusali/checkowners/blob/main/docs/CHANGELOG.md).
 
 ## More
 
@@ -100,6 +96,7 @@ Before 1.0.0, an incompatible change bumps the minor version and is listed in th
 - [Methodology](https://github.com/smusali/checkowners/blob/main/docs/METHODOLOGY.md)
 - [Privacy](https://github.com/smusali/checkowners/blob/main/docs/PRIVACY.md)
 - [FAQ](https://github.com/smusali/checkowners/blob/main/docs/FAQ.md)
+- [Examples](https://github.com/smusali/checkowners/blob/main/examples/README.md)
 - [Contributing](https://github.com/smusali/checkowners/blob/main/docs/CONTRIBUTING.md)
 
 ## License

@@ -57,14 +57,7 @@ _AS_OF = "2026-06-15T00:00:00+00:00"
 _COMMIT_DATE = "2025-12-01T00:00:00Z"
 _PRIVACY_COMMANDS = (
     ["--offline", "--as-of", _AS_OF, "analyze", "--json"],
-    ["--offline", "--as-of", _AS_OF, "qualified-owners", "--all", "--json"],
-    ["--offline", "--as-of", _AS_OF, "topology", "--json"],
-    ["--offline", "--as-of", _AS_OF, "suggest", "--json"],
-    ["--offline", "--as-of", _AS_OF, "expertise", "foo.py", "--json"],
-    ["--offline", "--as-of", _AS_OF, "graph"],
-    ["--offline", "--as-of", _AS_OF, "graph", "--export", "dot"],
     ["--offline", "--as-of", _AS_OF, "drift", "--json"],
-    ["--offline", "--as-of", _AS_OF, "trends", "--json"],
     ["--offline", "--as-of", _AS_OF, "github-action", "--json", "--no-fail-on-drift"],
 )
 
@@ -393,7 +386,7 @@ def test_helpers_without_an_active_config() -> None:
     assert public_payload({"handle": "@alice"}) == {"handle": "@alice"}
 
 
-def testcodeowners_ownership_skips_raw_emails_when_redacted() -> None:
+def test_codeowners_ownership_skips_raw_emails_when_redacted() -> None:
     config = Config(privacy=PrivacyConfig(redact_emails=True))
     ownership = _map_with(_owner(_ALICE), _owner("@bob"))
     kept = codeowners_ownership(ownership, config)

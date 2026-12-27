@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
 
 import typer
 from rich.markup import escape
@@ -68,9 +67,6 @@ from checkowners.trends import (
     TrendReport,
     compared_axis_line,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 def _render_completeness(ownership: OwnershipMap) -> None:

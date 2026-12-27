@@ -16,7 +16,7 @@ from checkowners.git import (
 from checkowners.models import (
     OwnershipMap,
 )
-from checkowners.state import HistoryBaseline, write_state
+from checkowners.state import write_state
 from checkowners.storage import state_path
 from tests.conftest import (
     NOW,
@@ -42,24 +42,6 @@ def _canonical_ownership(ownership: OwnershipMap) -> str:
 
 def _assert_same_ownership(left: OwnershipMap, right: OwnershipMap) -> None:
     assert _canonical_ownership(left) == _canonical_ownership(right)
-
-
-def _baseline(
-    ref: str,
-    *,
-    truncated: bool = False,
-    rename_detection: str = "true",
-) -> HistoryBaseline:
-    return HistoryBaseline(
-        analysis_ref=ref,
-        files={},
-        modified={},
-        renames=frozenset(),
-        blame={},
-        blame_inputs="",
-        rename_detection=rename_detection,
-        truncated=truncated,
-    )
 
 
 def test_incremental_matches_full_analysis_and_blames_only_new_paths(git_repo: GitRepo) -> None:

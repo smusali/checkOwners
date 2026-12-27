@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
-from typing import Any, TypeGuard, TypeVar, get_args
+from typing import Any, Literal, TypeGuard, TypeVar, get_args
 
 import yaml
 
@@ -25,6 +25,7 @@ from checkowners.models import (
     QualificationStrategy,
     RecencyStrategy,
     is_contributor_status,
+    is_finding_rule,
 )
 
 
@@ -190,10 +191,14 @@ class PrivacyConfig:
     redact_emails: bool = False
 
 
+MatchStrategy = Literal["structural"]
+MinEvidence = Literal["strong", "medium", "weak"]
+
+
 @dataclass(frozen=True)
 class HistoricalMatchingConfig:
-    strategy: str = "structural"
-    min_evidence: str = "strong"
+    strategy: MatchStrategy = "structural"
+    min_evidence: MinEvidence = "strong"
     cross_file: bool = True
 
 
@@ -373,24 +378,12 @@ def _is_drift_mode(value: str) -> TypeGuard[DriftMode]:
     return value in _VALID_DRIFT_MODES
 
 
-def _is_qualification_strategy(value: str) -> TypeGuard[QualificationStrategy]:
-    return value in _VALID_QUALIFICATION_STRATEGIES
-
-
-def _is_finding_rule(value: str) -> TypeGuard[FindingRule]:
-    return value in _VALID_FINDING_RULES
-
-
 def _is_identity_mode(value: str) -> TypeGuard[IdentityMode]:
     return value in _IDENTITY_MODES
 
 
 def _is_block_order(value: str) -> TypeGuard[BlockOrder]:
     return value in _BLOCK_ORDERS
-
-
-def _is_merge_strategy(value: str) -> TypeGuard[ConfiguredMergeStrategy]:
-    return value in {"auto", "squash", "merge", "rebase"}
 
 
 def _is_policy_level(value: str) -> TypeGuard[PolicyLevel]:
@@ -531,10 +524,6 @@ def _reject_unknown_keys(block: dict[str, Any], allowed: frozenset[str], prefix:
         name = f"{prefix}.{key}" if prefix else key
         msg = f"Unsupported checkowners config key: {name}"
         raise ValueError(msg)
-
-
-def _is_int(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _require_mapping(value: object, key: str) -> dict[str, Any]:
@@ -1186,7 +1175,7 @@ def _build_suppression(data: object, index: int) -> Suppression:
     if not reason:
         msg = f"Invalid {prefix}: reason is required"
         raise ValueError(msg)
-    if not _is_finding_rule(rule):
+    if not is_finding_rule(rule):
         msg = f"Invalid {prefix}.rule: {rule!r}; expected one of {sorted(_VALID_FINDING_RULES)}"
         raise ValueError(msg)
     expires: date | None = None

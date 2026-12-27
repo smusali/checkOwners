@@ -40,7 +40,6 @@ REMOVAL_PATH = (
     "A maintainer can ask for this report to be removed by opening an issue "
     "on the checkOwners project."
 )
-HTML_SIZE_BUDGET = 8 * 1024 * 1024
 _URL = re.compile(r"https?://", re.IGNORECASE)
 _TIER_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 

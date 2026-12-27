@@ -5,7 +5,6 @@ from __future__ import annotations
 import ast
 import io
 import json
-import re
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path, PurePosixPath
@@ -43,7 +42,6 @@ _HEADINGS = {
     "path": "paths",
 }
 _KIND_ORDER = ("repository", "team", "rule", "directory", "contributor", "path")
-_ATTR = re.compile(r'(\w+)="((?:\\.|[^"\\])*)"')
 _PREFIXES = ("contrib::", "path::", "dir::", "team::", "rule::", "repo::")
 GraphValue = str | int | float | bool
 
@@ -322,26 +320,6 @@ def to_dot(graph: nx.Graph) -> str:
         lines.append(f'  "{_dot_quote(source)}" -- "{_dot_quote(target)}"{attr_str};')
     lines.append("}")
     return "\n".join(lines) + "\n"
-
-
-def from_dot(text: str) -> nx.Graph:
-    nx = _require_networkx()
-    graph = nx.Graph()
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("graph ") or line == "}":
-            continue
-        if line.endswith(";"):
-            line = line[:-1].strip()
-        if " -- " in line:
-            left, right = line.split(" -- ", 1)
-            source, _ = _dot_endpoint(left)
-            target, attrs = _dot_endpoint(right)
-            graph.add_edge(source, target, **attrs)
-            continue
-        node, attrs = _dot_endpoint(line)
-        graph.add_node(node, **attrs)
-    return graph
 
 
 def format_analytics(analytics: GraphAnalytics) -> str:
@@ -781,72 +759,6 @@ def _from_base(path: str, level: int) -> str:
 
 def _dot_quote(value: object) -> str:
     return str(value).replace("\\", "\\\\").replace('"', '\\"')
-
-
-def _dot_endpoint(text: str) -> tuple[str, dict[str, GraphValue]]:
-    stripped = text.strip()
-    if not stripped.startswith('"'):
-        msg = "DOT node id must be quoted"
-        raise ValueError(msg)
-    node, rest = _read_quoted(stripped)
-    attrs: dict[str, GraphValue] = {}
-    bracket = rest.find("[")
-    if bracket == -1:
-        return node, attrs
-    body = rest[bracket + 1 :]
-    end = body.rfind("]")
-    if end != -1:
-        body = body[:end]
-    for match in _ATTR.finditer(body):
-        attrs[match.group(1)] = _dot_value(_unescape(match.group(2)))
-    return node, attrs
-
-
-def _read_quoted(text: str) -> tuple[str, str]:
-    chars: list[str] = []
-    escaped = False
-    for index, char in enumerate(text[1:], start=1):
-        if escaped:
-            chars.append(char)
-            escaped = False
-            continue
-        if char == "\\":
-            escaped = True
-            continue
-        if char == '"':
-            return "".join(chars), text[index + 1 :]
-        chars.append(char)
-    msg = "unterminated DOT string"
-    raise ValueError(msg)
-
-
-def _unescape(value: str) -> str:
-    chars: list[str] = []
-    escaped = False
-    for char in value:
-        if escaped:
-            chars.append(char)
-            escaped = False
-            continue
-        if char == "\\":
-            escaped = True
-            continue
-        chars.append(char)
-    return "".join(chars)
-
-
-def _dot_value(text: str) -> GraphValue:
-    if text == "True":
-        return True
-    if text == "False":
-        return False
-    if text.isdigit() or (text.startswith("-") and text[1:].isdigit()):
-        return int(text)
-    try:
-        number = float(text)
-    except ValueError:
-        return text
-    return number
 
 
 def _contrib_node(handle: str) -> str:

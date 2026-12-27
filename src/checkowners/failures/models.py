@@ -21,8 +21,6 @@ ParticipantRole = Literal[
     "corrective_reviewer",
 ]
 LinkKind = Literal["explicit", "inferred"]
-MatchStrategy = Literal["structural"]
-MinEvidence = Literal["strong", "medium", "weak"]
 
 INDEX_VERSION = 1
 

@@ -818,19 +818,10 @@
   Score --&gt; Local["Terminal and files"]
   Score --&gt; Outputs["Action outputs"]
   Score --&gt; Comment["PR comment"]</code></pre>
-<p>The dotted edges are optional and gated. Git history is the only required
-input, and every output below is written by checkOwners itself; a webhook is
-posted by the caller's workflow from the Action outputs.</p>
+<p>The dotted edges are optional and gated. Git history is the only required input, and every output below is written by checkOwners itself; a webhook is posted by the caller's workflow from the Action outputs.</p>
 <p>Identity resolution is local first: a configured identity, <code>.mailmap</code>, GitHub noreply addresses, then this repository's handle file. A commit lookup sends a SHA and reads <code>author.login</code> and account type. User search still sends the email and is last. Org membership is one members request when <code>github.org</code> is set. Review coverage and team resolution are API steps and run only under the gates in <a href="#what-leaves-the-machine">What leaves the machine</a>. Outputs are the terminal, local report files, <code>GITHUB_OUTPUT</code>, and the pull-request comment. A webhook is optional and is posted by the caller's workflow from <code>GITHUB_OUTPUT</code>, not by checkOwners. <code>output.aggregate_only</code> drops identities from <code>identity audit</code> and leaves <code>duplicate_count</code>.</p>
 <h2 id="threat-model">Threat model<a class="headerlink" href="#threat-model" title="Permanent link">&para;</a></h2>
-<p><strong>What source data is read?</strong> Git history, blame, mailmap, ignore-revs, gitattributes, CODEOWNERS, and <code>.github/checkowners.yml</code>. Source file contents are not uploaded.</p>
-<p><strong>What leaves the machine?</strong> Nothing under <code>--offline</code> or with no token. Otherwise the calls in <a href="#what-leaves-the-machine">What leaves the machine</a>: an unresolved email on user search, repository and pull-request metadata for review coverage, organization and team membership for team resolution, and the report body when the Action comments.</p>
-<p><strong>When is GitHub contacted?</strong> Only when a gate above is on and <code>GITHUB_TOKEN</code> is set. Local noreply parsing, mailmap, and cache hits do not contact GitHub.</p>
-<p><strong>What is cached?</strong> The ownership map, the ownership graph, and the handle map, under <code>~/.checkowners/</code> or <code>CHECKOWNERS_STATE_DIR</code>.</p>
-<p><strong>Does the cache contain sensitive identities?</strong> Yes. Emails are <code>email:</code> tokens, not raw addresses. <code>@handles</code> are stored in full. Treat the directory as personal data.</p>
-<p><strong>Where is it stored?</strong> On the machine that ran the command. The Action uses the runner temp directory. Do not commit the cache. This repo's <code>.gitignore</code> ignores <code>.checkowners/</code>.</p>
-<p><strong>How are tokens handled?</strong> The only supported token source is the <code>GITHUB_TOKEN</code> environment variable. <code>github.token</code> in config is rejected because that file is committed. See <a href="https://github.com/smusali/checkowners/blob/main/SECURITY.md">SECURITY.md</a>.</p>
-<p><strong>What permissions are required?</strong> The per-feature permissions are in <a href="../FAQ/#what-permissions-does-each-feature-need">the FAQ</a>, and the workflow blocks are in <a href="../USAGE/#github-actions">GitHub Actions</a>.</p>
+<p>The tables above are the source of truth for what is read, sent, and stored. <code>--offline</code> or a missing token sends nothing. The cache holds <code>email:</code> tokens and full <code>@handles</code>; treat it as personal data and do not commit it. The only supported token source is <code>GITHUB_TOKEN</code>; see <a href="https://github.com/smusali/checkowners/blob/main/SECURITY.md">SECURITY.md</a>. Per-feature permissions are in <a href="../FAQ/#what-permissions-does-each-feature-need">the FAQ</a>.</p>
 
 
 

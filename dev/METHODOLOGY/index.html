@@ -686,9 +686,7 @@
 
 
 <h1 id="methodology">Methodology<a class="headerlink" href="#methodology" title="Permanent link">&para;</a></h1>
-<p>checkOwners scores each (path, owner) pair from the git evidence it was able to
-collect, then compares the top owners of a path with the CODEOWNERS rule that
-covers it.</p>
+<p>checkOwners scores each (path, owner) pair from the git evidence it was able to collect, then compares the top owners of a path with the CODEOWNERS rule that covers it.</p>
 <pre class="mermaid"><code>flowchart LR
   Git["Git history"] --&gt; Signals["Five signals"]
   Reviews["Review API"] -.-&gt; Signals
@@ -739,55 +737,25 @@ covers it.</p>
 </tr>
 </tbody>
 </table>
-<p>Recency proxies whether someone still works here, frequency how often they
-touch the path, blame how much of the current text is theirs, reviews the
-knowledge that reading code produces, and change survival whether their work
-outlived them.</p>
+<p>Recency proxies whether someone still works here, frequency how often they touch the path, blame how much of the current text is theirs, reviews the knowledge that reading code produces, and change survival whether their work outlived them.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ownership_score  = sum(wi * ai * si) / sum(wi * ai)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>evidence_quality = sum(wi * ai * ri) / sum(wi)
 </code></pre></div>
-<p><code>ai</code> is 1 when the signal was observed for the path and 0 otherwise, so a
-missing signal is skipped rather than scored as zero and the range stays
-<code>[0, 1]</code> either way. A person with 0% blame still has that signal available:
-that is a measured zero. <code>evidence_quality</code> is the separate question of how much
-of the configured weight was actually collected, and it is never folded into the
-score. Two owners can share a score and differ in quality.</p>
-<p>Under the default <code>adaptive</code> recency strategy the half-life is the path's median
-gap between commits, clamped to the floor and ceiling. Under <code>fixed</code> it is the
-configured <code>half_life_days</code> for every path. The score is a ranking signal, not a
-calibrated probability.</p>
-<p>Each owner also reports <code>active_expertise</code> (their last commit, decayed),
-<code>historical_expertise</code> (their commits over their commits plus later commits by
-others), and <code>maintenance_recency</code> (the path's last commit, decayed).
-Continuity risk is a status rather than a day count: <code>stable</code>, <code>inactive</code>,
-<code>superseded</code>, or <code>departed</code>.</p>
+<p><code>ai</code> is 1 when the signal was observed for the path and 0 otherwise, so a missing signal is skipped rather than scored as zero and the range stays <code>[0, 1]</code> either way. A person with 0% blame still has that signal available: that is a measured zero. <code>evidence_quality</code> is the separate question of how much of the configured weight was actually collected, and it is never folded into the score. Two owners can share a score and differ in quality.</p>
+<p>Under the default <code>adaptive</code> recency strategy the half-life is the path's median gap between commits, clamped to the floor and ceiling. Under <code>fixed</code> it is the configured <code>half_life_days</code> for every path. The score is a ranking signal, not a calibrated probability.</p>
+<p>Each owner also reports <code>active_expertise</code> (their last commit, decayed), <code>historical_expertise</code> (their commits over their commits plus later commits by others), and <code>maintenance_recency</code> (the path's last commit, decayed). Continuity risk is a status rather than a day count: <code>stable</code>, <code>inactive</code>, <code>superseded</code>, or <code>departed</code>.</p>
 <h2 id="knowledge-concentration">Knowledge concentration<a class="headerlink" href="#knowledge-concentration" title="Permanent link">&para;</a></h2>
-<p>Concentration is computed over every score at or above the confidence
-threshold, before the display list is truncated to <code>top_n_owners</code>. Let <code>pi</code> be
-each owner's share of the score mass on one path:</p>
+<p>Concentration is computed over every score at or above the confidence threshold, before the display list is truncated to <code>top_n_owners</code>. Let <code>pi</code> be each owner's share of the score mass on one path:</p>
 <ul>
 <li><code>top_owner_share</code> is <code>max(pi)</code>.</li>
 <li><code>effective_owners</code> is <code>1 / sum(pi^2)</code>, the inverse Herfindahl index.</li>
 <li><code>hhi</code> is <code>sum(pi^2)</code> and <code>shannon_entropy</code> is the entropy of <code>pi</code> in nats.</li>
-<li><code>truck_factor_50</code>, <code>truck_factor_75</code>, and <code>truck_factor_90</code> are the smallest
-  counts of highest-share owners whose shares reach each configured quantile.</li>
+<li><code>truck_factor_50</code>, <code>truck_factor_75</code>, and <code>truck_factor_90</code> are the smallest counts of highest-share owners whose shares reach each configured quantile.</li>
 <li>a major contributor holds at least <code>0.05</code>; <code>minor_contributor_share</code> is the rest.</li>
 </ul>
-<p><code>qualified_owner_count</code> is a different number: the owners at or above the
-threshold in the list already truncated to <code>top_n_owners</code>. It is a capped count,
-not a truck factor, and raising <code>top_n_owners</code> raises it without any code
-changing hands. The repository truck factor, reported by <code>simulate</code>, greedily
-removes the author who still covers the most files until covered files drop
-below the first truck-factor threshold.</p>
+<p><code>qualified_owner_count</code> is a different number: the owners at or above the threshold in the list already truncated to <code>top_n_owners</code>. It is a capped count, not a truck factor, and raising <code>top_n_owners</code> raises it without any code changing hands. The repository truck factor, reported by <code>simulate</code>, greedily removes the author who still covers the most files until covered files drop below the first truck-factor threshold.</p>
 <h2 id="drift-severity">Drift severity<a class="headerlink" href="#drift-severity" title="Permanent link">&para;</a></h2>
-<p>Each drift entry scores <code>0.40 *</code> the non-overlap between declared and inferred
-owners, <code>0.25 *</code> the confidence delta capped at 1, <code>0.15 *</code> the path
-criticality, <code>0.15</code> when the entry is decayed, and <code>0.05</code> when the qualified
-owner count is 1. Overlap is <code>team_coverage</code> for a team rule and the Jaccard
-overlap otherwise, so a superset of the declared owners scores below a disjoint
-set at the same delta. The default cutoffs are <code>0.15</code>, <code>0.35</code>, <code>0.55</code>, and
-<code>0.75</code> for <code>info</code>, <code>low</code>, <code>medium</code>, <code>high</code>, and <code>critical</code>, and the command
-severity is the worst entry.</p>
+<p>Each drift entry scores <code>0.40 *</code> the non-overlap between declared and inferred owners, <code>0.25 *</code> the confidence delta capped at 1, <code>0.15 *</code> the path criticality, <code>0.15</code> when the entry is decayed, and <code>0.05</code> when the qualified owner count is 1. Overlap is <code>team_coverage</code> for a team rule and the Jaccard overlap otherwise, so a superset of the declared owners scores below a disjoint set at the same delta. The default cutoffs are <code>0.15</code>, <code>0.35</code>, <code>0.55</code>, and <code>0.75</code> for <code>info</code>, <code>low</code>, <code>medium</code>, <code>high</code>, and <code>critical</code>, and the command severity is the worst entry.</p>
 <h2 id="terms">Terms<a class="headerlink" href="#terms" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>analysis completeness</strong>: the fraction of the evidence catalog a run collected.</li>

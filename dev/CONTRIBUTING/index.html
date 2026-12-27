@@ -706,22 +706,15 @@
 
 
 <h1 id="contributing-to-checkowners">Contributing to checkOwners<a class="headerlink" href="#contributing-to-checkowners" title="Permanent link">&para;</a></h1>
-<p>checkOwners is a pure-git ownership inference engine. This guide covers the
-local workflow, the conventions CI enforces, and the pull-request process.</p>
+<p>checkOwners is a pure-git ownership inference engine. This guide covers the local workflow, the conventions CI enforces, and the pull-request process.</p>
 <h2 id="picking-work">Picking work<a class="headerlink" href="#picking-work" title="Permanent link">&para;</a></h2>
-<p>Start from a
-<a href="https://github.com/smusali/checkowners/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issue</a>
-or any <a href="https://github.com/smusali/checkowners/issues">open issue</a>. Every
-planned change is an issue labeled for the release it ships in, and its blocked-by
-list names what has to merge first. Usage questions go to
-<a href="https://github.com/smusali/checkowners/issues">Issues</a>.</p>
+<p>Start from a <a href="https://github.com/smusali/checkowners/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issue</a> or any <a href="https://github.com/smusali/checkowners/issues">open issue</a>. Every planned change is an issue labeled for the release it ships in, and its blocked-by list names what has to merge first. Usage questions go to <a href="https://github.com/smusali/checkowners/issues">Issues</a>.</p>
 <h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/smusali/checkowners.git
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>checkowners
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--frozen<span class="w"> </span>--all-extras<span class="w"> </span>--group<span class="w"> </span>dev
 </code></pre></div>
-<p>Dependencies come from <code>uv.lock</code>, and every command below runs inside that
-environment.</p>
+<p>Dependencies come from <code>uv.lock</code>, and every command below runs inside that environment.</p>
 <table>
 <thead>
 <tr>
@@ -755,17 +748,20 @@ environment.</p>
 <td>types, <code>--strict</code> from <code>pyproject.toml</code></td>
 </tr>
 <tr>
+<td><code>uv run vulture</code></td>
+<td>unused code in <code>src</code>, <code>tests</code>, and <code>tools</code></td>
+</tr>
+<tr>
 <td><code>uv build</code></td>
 <td>produce the sdist and wheel in <code>dist/</code></td>
 </tr>
 </tbody>
 </table>
+<p><code>make</code> lists short aliases for those commands. <code>make check</code> runs pytest, ruff, mypy, and Vulture. The recipes expect a POSIX shell. On Windows, run the <code>uv</code> commands, or use Git Bash. CI still calls <code>uv</code> directly.</p>
 <p>The documentation site uses the <code>docs</code> group:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--frozen<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>build
 </code></pre></div>
-<p>Optionally install the hooks so ruff, formatting, and mypy run on every commit,
-plus <code>checkowners validate</code> when CODEOWNERS changes and <code>checkowners drift</code> on
-push:</p>
+<p>Optionally install the hooks so ruff, formatting, mypy, and Vulture run on every commit, plus <code>checkowners validate</code> when CODEOWNERS changes and <code>checkowners drift</code> on push:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pre-commit<span class="w"> </span>install
 </code></pre></div>
 <h2 id="pull-requests">Pull requests<a class="headerlink" href="#pull-requests" title="Permanent link">&para;</a></h2>
@@ -776,19 +772,9 @@ push:</p>
   PR --&gt; CI["CI runs"]
   CI --&gt; Review["Review"]
   Review --&gt; Merge["Squash and merge"]</code></pre>
-<p>Name the branch after the change, keep commits focused, and open the pull
-request against <code>main</code>. The description states the user-visible behavior change,
-links the issue, and names follow-up work that is intentionally out of scope.
-Squash and merge is the default, so granular commits inside a branch are fine.</p>
-<p>Commits follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>:
-<code>feat</code>, <code>fix</code>, <code>docs</code>, <code>chore</code>, <code>ci</code>, or <code>test</code>, with a module name or an
-umbrella area as the scope. The body explains why.</p>
-<p>CI runs pytest on Ubuntu for Python 3.11 to 3.15 plus macOS and Windows on the
-newest, each with the runner's Git. Pushes to <code>main</code> and the nightly schedule
-keep that OS shape and add Ubuntu with Git 2.23.0 and 2.39.3. A weekly schedule
-and a manual run add every operating system for every Python, plus the pinned
-Git versions. CI then builds the wheel, exercises the CLI against it, and
-runs ruff and <code>mypy --strict</code>.</p>
+<p>Name the branch after the change, keep commits focused, and open the pull request against <code>main</code>. The description states the user-visible behavior change, links the issue, and names follow-up work that is intentionally out of scope. Squash and merge is the default, so granular commits inside a branch are fine.</p>
+<p>Commits follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>: <code>feat</code>, <code>fix</code>, <code>docs</code>, <code>chore</code>, <code>ci</code>, or <code>test</code>, with a module name or an umbrella area as the scope. The body explains why.</p>
+<p>CI runs pytest on Ubuntu for Python 3.11 to 3.15 plus Windows on the newest, each with the runner's Git. Pushes to <code>main</code> and the nightly schedule keep that OS shape and add Ubuntu with Git 2.23.0 and 2.39.3. A weekly schedule and a manual run add Windows for every Python, plus the pinned Git versions. macOS runners currently queue and cancel before any step starts, so CI leaves them out until they provision reliably. The package still supports macOS. CI then builds the wheel, exercises the CLI against it, and runs ruff and <code>mypy --strict</code>. Pull requests also run Vulture.</p>
 <h2 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Python 3.11 to 3.15, and Git 2.23.0 or newer at runtime because blame ignore-revs landed there. An older Git exits 4 and names the version it found.</li>
@@ -800,7 +786,7 @@ runs ruff and <code>mypy --strict</code>.</p>
 </ul>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Each module has a <code>tests/test_&lt;module&gt;.py</code>, and the CLI suite lives in <code>tests/cli/</code>.</li>
+<li>Each module has a <code>tests/test_&lt;module&gt;.py</code>, and the CLI suite lives in <code>tests/cli/</code>. Shared builders and fixtures stay in <code>tests/</code> beside <code>conftest.py</code>. They are not product code and they are not scripts under <code>tools/</code>.</li>
 <li>Tests run the real CLI against a real temporary git repository built by the <code>git_repo</code> fixture, with author and committer dates pinned.</li>
 <li><code>unittest.mock</code> appears only at the GitHub HTTP seam, <code>checkowners.github.request</code>, through the <code>fake_api</code> fixture, and at the comment-on-PR <code>urlopen</code> seam.</li>
 <li>Tests that touch the cache set <code>CHECKOWNERS_STATE_DIR</code> so they never write the contributor's real state.</li>
@@ -808,26 +794,12 @@ runs ruff and <code>mypy --strict</code>.</p>
 <li><code>filterwarnings = ["error"]</code> is on, so a new warning fails the suite.</li>
 </ul>
 <h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
-<p>Runtime dependencies are capped at the next untested major (<code>typer&gt;=0.26.1,&lt;1</code>,
-<code>rich&gt;=13.8.0,&lt;16</code>, <code>pyyaml&gt;=6.0.4,&lt;7</code>, <code>networkx&gt;=3.2.1,&lt;4</code>); raise a ceiling
-when CI proves the new major. CI also installs the lowest direct versions and
-the highest versions outside the lockfile.
-<code>uv.lock</code> pins the development, docs, and tools groups with hashes across
-Python 3.11 to 3.15. <code>requirements.lock</code> holds the runtime set alone, exported
-with <code>uv export --no-dev --no-emit-project --extra graph</code>, because the composite
-Action installs it with <code>pip --require-hashes</code>. Regenerate both in the commit
-that changes a dependency.</p>
+<p>Runtime dependencies are capped at the next untested major (<code>typer&gt;=0.26.1,&lt;1</code>, <code>rich&gt;=13.8.0,&lt;16</code>, <code>pyyaml&gt;=6.0.4,&lt;7</code>, <code>networkx&gt;=3.2.1,&lt;4</code>); raise a ceiling when CI proves the new major. CI also installs the lowest direct versions and the highest versions outside the lockfile. <code>uv.lock</code> pins the development, docs, and tools groups with hashes across Python 3.11 to 3.15. <code>requirements.lock</code> holds the runtime set alone, exported with <code>uv export --no-dev --no-emit-project --extra graph</code>, because the composite Action installs it with <code>pip --require-hashes</code>. Regenerate both in the commit that changes a dependency.</p>
 <h2 id="breaking-changes">Breaking changes<a class="headerlink" href="#breaking-changes" title="Permanent link">&para;</a></h2>
-<p>Removing a command, changing the JSON schema, the scoring model, the default
-policy, an Action input or output, or the configuration schema is a breaking
-change. A <code>0.x</code> minor release may include one when the changelog calls it out;
-<code>1.x</code> keeps those contracts stable until a major release. <code>1.0</code> additionally
-means external production users and outside contributors, not a star count.</p>
-<p>Add user-visible notes under <code>[Unreleased]</code> in <a href="../CHANGELOG/">CHANGELOG.md</a> as
-they merge, one line each.</p>
+<p>Removing a command, changing the JSON schema, the scoring model, the default policy, an Action input or output, or the configuration schema is a breaking change. A <code>0.x</code> minor release may include one when the changelog calls it out; <code>1.x</code> keeps those contracts stable until a major release. <code>1.0</code> additionally means external production users and outside contributors, not a star count.</p>
+<p>Add user-visible notes under <code>[Unreleased]</code> in <a href="../CHANGELOG/">CHANGELOG.md</a> as they merge, one line each.</p>
 <h2 id="releasing">Releasing<a class="headerlink" href="#releasing" title="Permanent link">&para;</a></h2>
-<p>One tagged GitHub Release produces the artifacts; nothing publishes from <code>main</code>
-on its own.</p>
+<p>One tagged GitHub Release produces the artifacts; nothing publishes from <code>main</code> on its own.</p>
 <ol>
 <li>Set <code>__version__</code> in <code>src/checkowners/__init__.py</code>.</li>
 <li>Move <code>[Unreleased]</code> to a dated <code>## [X.Y.Z] - YYYY-MM-DD</code> heading, using the UTC day of the PyPI release.</li>
@@ -836,23 +808,12 @@ on its own.</p>
 <li>The docs workflow deploys that version and points <code>latest</code> at it.</li>
 </ol>
 <h2 id="governance">Governance<a class="headerlink" href="#governance" title="Permanent link">&para;</a></h2>
-<p>Samir Musali (<code>@smusali</code>) is the only Core Maintainer and the only person with
-release rights. The second maintainer seat is open. The rungs are Contributor (a
-merged change), Reviewer (repeated review in an area), Maintainer (can merge
-there), and Core Maintainer (release rights, and changes to these rules).</p>
-<p>The <a href="https://github.com/smusali/checkowners/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>
-covers behavior, and the architectural decisions are in
-<a href="../METHODOLOGY/#decisions">Methodology</a>.</p>
-<p>Changes here may be written with agent assistance. Every one of them is
-human-reviewed, tested, and signed off before it merges.</p>
+<p>Samir Musali (<code>@smusali</code>) is the only Core Maintainer and the only person with release rights. The second maintainer seat is open. The rungs are Contributor (a merged change), Reviewer (repeated review in an area), Maintainer (can merge there), and Core Maintainer (release rights, and changes to these rules).</p>
+<p>The <a href="https://github.com/smusali/checkowners/blob/main/CODE_OF_CONDUCT.md">code of conduct</a> covers behavior, and the architectural decisions are in <a href="../METHODOLOGY/#decisions">Methodology</a>.</p>
+<p>Changes here may be written with agent assistance. Every one of them is human-reviewed, tested, and signed off before it merges.</p>
 <h2 id="reporting">Reporting<a class="headerlink" href="#reporting" title="Permanent link">&para;</a></h2>
-<p>Open an issue from the
-<a href="https://github.com/smusali/checkowners/issues/new/choose">issue chooser</a>: the
-bug form for a defect, the wrong-owner form when inference named the wrong
-owner, the feature form for a proposal. Each asks for the command, the
-configuration without tokens, the repository shape, and the merge strategy.</p>
-<p>Supported versions and how to report a vulnerability are in the
-<a href="https://github.com/smusali/checkowners/blob/main/SECURITY.md">security policy</a>.</p>
+<p>Open an issue from the <a href="https://github.com/smusali/checkowners/issues/new/choose">issue chooser</a>: the bug form for a defect, the wrong-owner form when inference named the wrong owner, the feature form for a proposal. Each asks for the command, the configuration without tokens, the repository shape, and the merge strategy.</p>
+<p>Supported versions and how to report a vulnerability are in the <a href="https://github.com/smusali/checkowners/blob/main/SECURITY.md">security policy</a>.</p>
 
 
 

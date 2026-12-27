@@ -529,6 +529,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -590,7 +601,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#removed" class="md-nav__link">
+  <a href="#removed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Removed
@@ -751,7 +762,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#removed_1" class="md-nav__link">
+  <a href="#removed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Removed
@@ -1054,6 +1065,10 @@
 <li><code>historical_failures</code> in <code>.github/checkowners.yml</code> configures that opt-in path. The default remains off.</li>
 <li>The Action <code>historical_failures</code> input writes <code>historical_failures.json</code> and a separate pull-request comment section.</li>
 </ul>
+<h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Stale example media, sample JSON, and the extra sample CODEOWNERS file are gone. <code>examples/</code> now keeps the solo-maintainer and org-with-teams configs.</li>
+</ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Inline comments that follow a tab are ignored, so a tab-aligned CODEOWNERS file that GitHub accepts is valid.</li>
@@ -1075,6 +1090,7 @@
 <li><code>checkowners-sarif-upload</code> skips fork pull requests instead of failing checkout of untrusted SHAs.</li>
 <li>The sdist includes <code>action.yml</code>, so the packaged test suite can run.</li>
 <li>Documentation links and the command schema <code>$id</code> use <code>https://smusali.dev/checkOwners/</code>, and the schema is published with the docs site.</li>
+<li>The docs site no longer says checkOwners never phones home; network use stays token-gated, and <code>--offline</code> opens no connection.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1133,7 +1149,7 @@
 <li>The Action <code>fail_on_drift</code> input defaults to empty, so a run follows <code>policy.drift.fail</code> and blocks only on a novel finding.</li>
 <li>The GitHub API features need only a token; there is no separate extra to install.</li>
 </ul>
-<h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
+<h3 id="removed_1">Removed<a class="headerlink" href="#removed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The <code>version:</code> key and the <code>model.ownership</code>, <code>model.risk</code>, and <code>model.topology</code> pins are gone, and each now exits 2 naming the line.</li>
 <li><code>schema_version</code> and <code>models</code> are gone from every JSON payload, which now carries <code>checkowners_version</code> alone.</li>
@@ -1236,7 +1252,7 @@
 <li>The Action fails fast with a clear message on a shallow clone.</li>
 <li>PyGithub moved from a hard dependency into an extra.</li>
 </ul>
-<h3 id="removed_1">Removed<a class="headerlink" href="#removed_1" title="Permanent link">&para;</a></h3>
+<h3 id="removed_2">Removed<a class="headerlink" href="#removed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The <code>drift.compare_to</code> option is gone; it was parsed and documented but never read.</li>
 </ul>

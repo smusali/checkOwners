@@ -775,12 +775,9 @@
 
 
 <h1 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h1>
-<p>Every command, every configuration key, and the CI integration. The scoring
-model is in <a href="../METHODOLOGY/">METHODOLOGY.md</a> and common questions are in
-<a href="../FAQ/">FAQ.md</a>.</p>
+<p>Every command, every configuration key, and the CI integration. The scoring model is in <a href="../METHODOLOGY/">METHODOLOGY.md</a> and common questions are in <a href="../FAQ/">FAQ.md</a>.</p>
 <blockquote>
-<p>This is a knowledge-risk tool, not a performance-measurement tool. Using it for
-individual evaluation is unsupported and harmful.</p>
+<p>This is a knowledge-risk tool, not a performance-measurement tool. Using it for individual evaluation is unsupported and harmful.</p>
 </blockquote>
 <h2 id="pipeline">Pipeline<a class="headerlink" href="#pipeline" title="Permanent link">&para;</a></h2>
 <p><code>analyze</code> reads git history once and caches a map every other command reads.</p>
@@ -793,13 +790,7 @@ individual evaluation is unsupported and harmful.</p>
   State --&gt; Suggest["suggest"]
   Generate --&gt; File["CODEOWNERS"]
   Drift --&gt; Report["CI output"]</code></pre>
-<p>The map lives at <code>~/.checkowners/state/&lt;repo-hash&gt;.json</code>, keyed by the
-normalized <code>origin</code> URL so two checkouts of one remote share a file, or by the
-absolute path when there is no origin. <code>CHECKOWNERS_STATE_DIR</code> moves the cache.
-A command reuses the map when its commit is <code>HEAD</code> and the config hash and
-package version match; otherwise it analyzes again, replaying the stored
-baseline since that ref and reusing blame for unchanged blobs, which matches a
-full lookback for the same repository, commit, and config.</p>
+<p>The map lives at <code>~/.checkowners/state/&lt;repo-hash&gt;.json</code>, keyed by the normalized <code>origin</code> URL so two checkouts of one remote share a file, or by the absolute path when there is no origin. <code>CHECKOWNERS_STATE_DIR</code> moves the cache. A command reuses the map when its commit is <code>HEAD</code> and the config hash and package version match; otherwise it analyzes again, replaying the stored baseline since that ref and reusing blame for unchanged blobs, which matches a full lookback for the same repository, commit, and config.</p>
 <p>Global flags go before the command name, as in <code>checkowners --allow-stale risk</code>:</p>
 <ul>
 <li><code>--allow-stale</code> reuses a map whose commit is not <code>HEAD</code>.</li>
@@ -815,15 +806,9 @@ full lookback for the same repository, commit, and config.</p>
 <li><code>--fail-on-drift</code> or <code>--no-fail-on-drift</code> forces <code>policy.drift.fail</code> for one run.</li>
 <li><code>--verbose</code> prints blame cache hits and misses.</li>
 </ul>
-<p><code>cache info</code> reports sizes and this repository's state file, <code>cache clear</code>
-deletes analysis state, graph files, blame files, and the historical-failures
-index, and <code>cache purge</code> deletes everything including handle files and the
-identity graph. Those files are evicted oldest first above 256 MiB together.</p>
+<p><code>cache info</code> reports sizes and this repository's state file, <code>cache clear</code> deletes analysis state, graph files, blame files, and the historical-failures index, and <code>cache purge</code> deletes everything including handle files and the identity graph. Those files are evicted oldest first above 256 MiB together.</p>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
-<p>Every command resolves the git work-tree root, so it can run from any directory
-inside the repository. <code>PATH</code> arguments are read relative to the current
-directory, then stored as repo-relative POSIX paths. A leading <code>/</code> still means
-from the repository root.</p>
+<p>Every command resolves the git work-tree root, so it can run from any directory inside the repository. <code>PATH</code> arguments are read relative to the current directory, then stored as repo-relative POSIX paths. A leading <code>/</code> still means from the repository root.</p>
 <table>
 <thead>
 <tr>
@@ -940,8 +925,7 @@ from the repository root.</p>
 </table>
 <p><code>graph</code>, <code>topology</code>, and <code>onboard</code> need the <code>graph</code> extra.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p><code>.github/checkowners.yml</code>, every field optional, defaults shown. An unknown
-key exits 2 and names the line.</p>
+<p><code>.github/checkowners.yml</code>, every field optional, defaults shown. An unknown key exits 2 and names the line.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">analysis</span><span class="p">:</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">lookback_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">365</span><span class="w">          </span><span class="c1"># positive integer days, or adaptive for all history</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">review_lookback_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">365</span><span class="w">   </span><span class="c1"># positive integer; omit to follow lookback_days</span>
@@ -1070,18 +1054,8 @@ key exits 2 and names the line.</p>
 <a id="__codelineno-0-126" name="__codelineno-0-126" href="#__codelineno-0-126"></a><span class="w">    </span><span class="nt">respect_contributor_status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <a id="__codelineno-0-127" name="__codelineno-0-127" href="#__codelineno-0-127"></a><span class="w">    </span><span class="nt">respect_review_load</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
-<p><code>historical_failures</code> stays off unless <code>enabled</code> is true or <code>suggest</code> is run
-with <code>--historical-failures</code>. A match is a review lead, not a defect
-prediction. The index lives beside the ownership cache and does not change
-<code>ownership_score</code>.</p>
-<p><code>policy.drift</code> covers <code>stale</code> and <code>changed</code>, <code>unowned</code> covers <code>missing</code>,
-<code>unowned-file</code>, and <code>observed-unowned</code>, <code>single_expert</code> covers <code>single-expert</code>,
-and <code>invalid_owner</code> covers <code>invalid-owner</code>, <code>owner-permission</code>,
-<code>invisible-team</code>, <code>empty-team</code>, <code>file-size</code>, and <code>missing-codeowners</code>. With both set, <code>fail</code> decides
-the exit and <code>severity</code> is what the report shows. A path under <code>security.paths</code>
-blocks when its effective owner count is below <code>minimum_effective_owners</code>, when
-it has no declared owner, or when no owner is <code>stable</code>. The token is never read
-from this committed file: <code>github.token</code> is rejected, so set <code>GITHUB_TOKEN</code>.</p>
+<p><code>historical_failures</code> stays off unless <code>enabled</code> is true or <code>suggest</code> is run with <code>--historical-failures</code>. A match is a review lead, not a defect prediction. The index lives beside the ownership cache and does not change <code>ownership_score</code>.</p>
+<p><code>policy.drift</code> covers <code>stale</code> and <code>changed</code>, <code>unowned</code> covers <code>missing</code>, <code>unowned-file</code>, and <code>observed-unowned</code>, <code>single_expert</code> covers <code>single-expert</code>, and <code>invalid_owner</code> covers <code>invalid-owner</code>, <code>owner-permission</code>, <code>invisible-team</code>, <code>empty-team</code>, <code>file-size</code>, and <code>missing-codeowners</code>. With both set, <code>fail</code> decides the exit and <code>severity</code> is what the report shows. A path under <code>security.paths</code> blocks when its effective owner count is below <code>minimum_effective_owners</code>, when it has no declared owner, or when no owner is <code>stable</code>. The token is never read from this committed file: <code>github.token</code> is rejected, so set <code>GITHUB_TOKEN</code>.</p>
 <h3 id="environment-variables">Environment variables<a class="headerlink" href="#environment-variables" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1130,15 +1104,9 @@ from this committed file: <code>github.token</code> is rejected, so set <code>GI
 </tbody>
 </table>
 <h2 id="determinism">Determinism<a class="headerlink" href="#determinism" title="Permanent link">&para;</a></h2>
-<p>Scoring is a pure function of the repository, the commit, and the config.
-Recency and decay age against one resolved instant, never the wall clock:
-<code>--as-of</code>, then <code>SOURCE_DATE_EPOCH</code>, then the HEAD committer timestamp. JSON
-carries <code>head_sha</code> and <code>generated_at</code>, and <code>git log</code> is pinned to that instant,
-so the same commit scored twice is byte identical.</p>
+<p>Scoring is a pure function of the repository, the commit, and the config. Recency and decay age against one resolved instant, never the wall clock: <code>--as-of</code>, then <code>SOURCE_DATE_EPOCH</code>, then the HEAD committer timestamp. JSON carries <code>head_sha</code> and <code>generated_at</code>, and <code>git log</code> is pinned to that instant, so the same commit scored twice is byte identical.</p>
 <h2 id="identity">Identity<a class="headerlink" href="#identity" title="Permanent link">&para;</a></h2>
-<p>A <code>.mailmap</code> at the repository root is the cheapest accuracy fix: git already
-collapses one person's addresses, and checkOwners applies that first, offline.
-Commit emails then become GitHub <code>@handles</code> in this order:</p>
+<p>A <code>.mailmap</code> at the repository root is the cheapest accuracy fix: git already collapses one person's addresses, and checkOwners applies that first, offline. Commit emails then become GitHub <code>@handles</code> in this order:</p>
 <ol>
 <li>An entry under <code>identities</code>, which wins over everything below.</li>
 <li><code>.mailmap</code>, unless <code>identity.mailmap</code> is false.</li>
@@ -1147,19 +1115,10 @@ Commit emails then become GitHub <code>@handles</code> in this order:</p>
 <li>The commit author login, when GitHub linked the commit to an account.</li>
 <li>The GitHub user-search API, which needs a token and can attach the wrong account.</li>
 </ol>
-<p><code>--offline</code> or an empty token skips the last two steps. Evidence quality is
-scaled once per fresh analyze: <code>1.0</code> for a certain link, <code>0.75</code> for an
-unresolved email, <code>0.5</code> for a search hit.</p>
-<p>Each owner carries a <code>contributor_status</code> of <code>active</code>, <code>inactive</code>, <code>unknown</code>,
-<code>former</code>, <code>bot</code>, or <code>external</code>. <code>contributors.roster</code> wins, then a bot account
-type, then organization membership, then commit age; only the roster assigns
-<code>former</code>. <code>identity audit</code> lists probable duplicates, <code>identity merge LEFT RIGHT
-INTO</code> records a merge, and <code>identity unmerge LEFT RIGHT</code> keeps a pair apart.</p>
+<p><code>--offline</code> or an empty token skips the last two steps. Evidence quality is scaled once per fresh analyze: <code>1.0</code> for a certain link, <code>0.75</code> for an unresolved email, <code>0.5</code> for a search hit.</p>
+<p>Each owner carries a <code>contributor_status</code> of <code>active</code>, <code>inactive</code>, <code>unknown</code>, <code>former</code>, <code>bot</code>, or <code>external</code>. <code>contributors.roster</code> wins, then a bot account type, then organization membership, then commit age; only the roster assigns <code>former</code>. <code>identity audit</code> lists probable duplicates, <code>identity merge LEFT RIGHT INTO</code> records a merge, and <code>identity unmerge LEFT RIGHT</code> keeps a pair apart.</p>
 <h2 id="privacy-controls">Privacy controls<a class="headerlink" href="#privacy-controls" title="Permanent link">&para;</a></h2>
-<p>These apply to terminal output, JSON, the graph export, the Action JSON, the job
-summary, and pull-request comments. <code>generate</code> and <code>sync</code> exit 2 under
-<code>anonymize</code>, <code>aggregate_only</code>, or <code>identity.mode: hashed</code>, because a CODEOWNERS
-file has to name accounts.</p>
+<p>These apply to terminal output, JSON, the graph export, the Action JSON, the job summary, and pull-request comments. <code>generate</code> and <code>sync</code> exit 2 under <code>anonymize</code>, <code>aggregate_only</code>, or <code>identity.mode: hashed</code>, because a CODEOWNERS file has to name accounts.</p>
 <table>
 <thead>
 <tr>
@@ -1190,15 +1149,9 @@ file has to name accounts.</p>
 </tr>
 </tbody>
 </table>
-<p>Addresses are stored as <code>email:</code> tokens in the cache. Changing
-<code>contributors.exclude</code>, <code>contributors.roster</code>, <code>identities</code>,
-<code>identity.do_not_merge</code>, <code>identity.negative_cache_ttl_days</code>, or
-<code>bots.additional</code> invalidates that cache; the presentation settings do not.</p>
+<p>Addresses are stored as <code>email:</code> tokens in the cache. Changing <code>contributors.exclude</code>, <code>contributors.roster</code>, <code>identities</code>, <code>identity.do_not_merge</code>, <code>identity.negative_cache_ttl_days</code>, or <code>bots.additional</code> invalidates that cache; the presentation settings do not.</p>
 <h2 id="drift">Drift<a class="headerlink" href="#drift" title="Permanent link">&para;</a></h2>
-<p><code>drift</code> compares the inferred map with the committed CODEOWNERS using real
-CODEOWNERS semantics: <code>*</code> within a segment, <code>**</code> across segments, a leading <code>/</code>
-anchored to the root, a trailing <code>/</code> matching directory contents, last match
-wins.</p>
+<p><code>drift</code> compares the inferred map with the committed CODEOWNERS using real CODEOWNERS semantics: <code>*</code> within a segment, <code>**</code> across segments, a leading <code>/</code> anchored to the root, a trailing <code>/</code> matching directory contents, last match wins.</p>
 <table>
 <thead>
 <tr>
@@ -1221,20 +1174,9 @@ wins.</p>
 </tr>
 </tbody>
 </table>
-<p>Owner comparison is case insensitive, and an owner-less rule counts as
-intentional coverage. When the comparison would be meaningless, for example raw
-emails against <code>@handle</code> rules, drift emits a note instead of a false positive.</p>
-<p>A rule whose owners contain <code>/</code> is a team rule. With a token, <code>github.org</code>, and
-<code>github.resolve_teams</code>, drift loads the organization team list once and reports
-the team as <code>aligned</code>, <code>partial-drift</code>, <code>unverifiable</code>, <code>invisible</code>, <code>empty</code>, or
-<code>nested</code>. <code>team_coverage</code> is the share of inferred handles who are members.</p>
-<p>Severity weights <code>0.40 *</code> the non-overlap, <code>0.25 *</code> the capped confidence delta,
-<code>0.15 *</code> path criticality, <code>0.15</code> for a decayed entry, and <code>0.05</code> for a
-qualified owner count of 1, then takes the worst tier under
-<code>drift.severity_thresholds</code>; <code>drift.hysteresis_runs</code> holds a flip until the new
-tier repeats. <code>drift --fix-plan</code> prints suggested edits without writing the
-file, and a manual rule that disagrees with observed expertise is named for
-review rather than reported as <code>changed</code>.</p>
+<p>Owner comparison is case insensitive, and an owner-less rule counts as intentional coverage. When the comparison would be meaningless, for example raw emails against <code>@handle</code> rules, drift emits a note instead of a false positive.</p>
+<p>A rule whose owners contain <code>/</code> is a team rule. With a token, <code>github.org</code>, and <code>github.resolve_teams</code>, drift loads the organization team list once and reports the team as <code>aligned</code>, <code>partial-drift</code>, <code>unverifiable</code>, <code>invisible</code>, <code>empty</code>, or <code>nested</code>. <code>team_coverage</code> is the share of inferred handles who are members.</p>
+<p>Severity weights <code>0.40 *</code> the non-overlap, <code>0.25 *</code> the capped confidence delta, <code>0.15 *</code> path criticality, <code>0.15</code> for a decayed entry, and <code>0.05</code> for a qualified owner count of 1, then takes the worst tier under <code>drift.severity_thresholds</code>; <code>drift.hysteresis_runs</code> holds a flip until the new tier repeats. <code>drift --fix-plan</code> prints suggested edits without writing the file, and a manual rule that disagrees with observed expertise is named for review rather than reported as <code>changed</code>.</p>
 <h2 id="exit-codes">Exit codes<a class="headerlink" href="#exit-codes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1266,9 +1208,7 @@ review rather than reported as <code>changed</code>.</p>
 </tr>
 </tbody>
 </table>
-<p>Every command uses these, and any non-zero status fails a CI step.
-<code>--exit-zero</code> turns 3 into 0 after the report is printed, and
-<code>--fail-on-drift</code> or <code>--no-fail-on-drift</code> forces <code>policy.drift.fail</code> for one run.</p>
+<p>Every command uses these, and any non-zero status fails a CI step. <code>--exit-zero</code> turns 3 into 0 after the report is printed, and <code>--fail-on-drift</code> or <code>--no-fail-on-drift</code> forces <code>policy.drift.fail</code> for one run.</p>
 <h2 id="github-actions">GitHub Actions<a class="headerlink" href="#github-actions" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkowners</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
@@ -1288,10 +1228,7 @@ review rather than reported as <code>changed</code>.</p>
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">          </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">both</span>
 </code></pre></div>
 <p><code>@v0</code> tracks the latest 0.x. <code>@v0.7</code> tracks 0.7.x. <code>@v0.6</code> stays on 0.6.x. <code>@v0.7.0</code> is the pin.</p>
-<p><code>fetch-depth: 0</code> is required: a shallow clone has no history to score. A
-comment needs <code>pull-requests: write</code>, a code scanning upload needs
-<code>security-events: write</code> with <code>upload_sarif: true</code>, and a check run needs
-<code>checks: write</code>. Fork pull requests skip the comment and use the job summary.</p>
+<p><code>fetch-depth: 0</code> is required: a shallow clone has no history to score. A comment needs <code>pull-requests: write</code>, a code scanning upload needs <code>security-events: write</code> with <code>upload_sarif: true</code>, and a check run needs <code>checks: write</code>. Fork pull requests skip the comment and use the job summary.</p>
 <h3 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1399,18 +1336,10 @@ comment needs <code>pull-requests: write</code>, a code scanning upload needs
 </tr>
 </tbody>
 </table>
-<p>The Action writes report files under the runner temp directory, not the
-checkout. Each invocation uploads a uniquely named artifact unless
-<code>artifact_name</code> is set.</p>
+<p>The Action writes report files under the runner temp directory, not the checkout. Each invocation uploads a uniquely named artifact unless <code>artifact_name</code> is set.</p>
 <h3 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">&para;</a></h3>
-<p><code>drift_summary</code>, <code>bus_factor_summary</code>, <code>decay_summary</code>, and <code>balance_summary</code>
-are bounded JSON, and <code>artifact_name</code> names the artifact holding the full
-payloads.</p>
-<p><code>.github/workflows/checkowners.yml</code> is a reusable workflow that wraps the same
-Action with the same inputs except <code>install_spec</code>. Call it with
-<code>contents: read</code>. Grant <code>pull-requests: write</code> on the calling job when
-<code>comment_on_pr</code> is true, <code>security-events: write</code> when <code>upload_sarif</code> is true,
-and <code>checks: write</code> only if the checkOwners check run should be created.</p>
+<p><code>drift_summary</code>, <code>bus_factor_summary</code>, <code>decay_summary</code>, and <code>balance_summary</code> are bounded JSON, and <code>artifact_name</code> names the artifact holding the full payloads.</p>
+<p><code>.github/workflows/checkowners.yml</code> is a reusable workflow that wraps the same Action with the same inputs except <code>install_spec</code>. Call it with <code>contents: read</code>. Grant <code>pull-requests: write</code> on the calling job when <code>comment_on_pr</code> is true, <code>security-events: write</code> when <code>upload_sarif</code> is true, and <code>checks: write</code> only if the checkOwners check run should be created.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">jobs</span><span class="p">:</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">owners</span><span class="p">:</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">permissions</span><span class="p">:</span>
@@ -1428,18 +1357,9 @@ and <code>checks: write</code> only if the checkOwners check run should be creat
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">checkowners-drift</span><span class="w">      </span><span class="c1"># on push</span>
 </code></pre></div>
 <h2 id="json-contract">JSON contract<a class="headerlink" href="#json-contract" title="Permanent link">&para;</a></h2>
-<p>Every <code>--json</code> command validates against
-<a href="https://github.com/smusali/checkowners/blob/main/schemas/commands.schema.json">schemas/commands.schema.json</a>,
-JSON Schema draft 2020-12, one definition per command under <code>#/$defs</code>. Each
-payload carries <code>checkowners_version</code>, <code>repository</code>, <code>head_sha</code>,
-<code>generated_at</code>, and the analysis completeness.</p>
+<p>Every <code>--json</code> command validates against <a href="https://github.com/smusali/checkowners/blob/main/schemas/commands.schema.json">schemas/commands.schema.json</a>, JSON Schema draft 2020-12, one definition per command under <code>#/$defs</code>. Each payload carries <code>checkowners_version</code>, <code>repository</code>, <code>head_sha</code>, <code>generated_at</code>, and the analysis completeness.</p>
 <h2 id="adopting-on-a-large-repository">Adopting on a large repository<a class="headerlink" href="#adopting-on-a-large-repository" title="Permanent link">&para;</a></h2>
-<p>Run <code>checkowners audit</code> and read the findings, then <code>checkowners baseline
-create</code> to accept what is already there, then add the Action with the default
-policy, which blocks only invalid owners. Fix findings over time and turn
-<code>policy.drift.fail</code> on at the end. <code>suppressions</code> is the explicit,
-reason-required escape hatch for a finding that should stay, and writing a
-<code>.mailmap</code> first is the single biggest accuracy win.</p>
+<p>Run <code>checkowners audit</code> and read the findings, then <code>checkowners baseline create</code> to accept what is already there, then add the Action with the default policy, which blocks only invalid owners. Fix findings over time and turn <code>policy.drift.fail</code> on at the end. <code>suppressions</code> is the explicit, reason-required escape hatch for a finding that should stay, and writing a <code>.mailmap</code> first is the single biggest accuracy win.</p>
 
 
 

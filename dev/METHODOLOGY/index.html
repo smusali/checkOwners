@@ -426,6 +426,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#historical-failure-leads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historical failure leads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -798,6 +809,12 @@ severity is the worst entry.</p>
 <li>Blame is <code>git blame --line-porcelain</code>, one process per path on a thread pool, cached by blob SHA. A replacement has to match porcelain line attribution.</li>
 <li>There is no webhook. The Action writes bounded summaries and the calling workflow, which already holds the secrets, delivers them.</li>
 </ul>
+<h2 id="historical-failure-leads">Historical failure leads<a class="headerlink" href="#historical-failure-leads" title="Permanent link">&para;</a></h2>
+<p>When <code>suggest --diff</code> or <code>suggest --pr</code> runs with historical failures enabled, checkOwners mines first-parent history up to the change cutoff. A commit becomes an episode only with combined evidence: a production edit plus a regression test, a corrective revert, a linked issue, or a follow-up fix. A <code>fix:</code> prefix alone is not enough. Reverts of a recorded fix are not treated as new corrective episodes.</p>
+<p>Each episode stores the commit, parent, paths, symbols, normalized edits, related tests, participants, timestamp, evidence quality, and whether a link was explicit or inferred. Fingerprints keep edit direction, guards, operators, and a few control-flow cues. Python uses the <code>ast</code> module when the file parses. Other languages use a token fallback. Fingerprints from different languages are not treated as equivalent.</p>
+<p>The current diff is compared with the inverse of each historical corrective patch, so a removed null guard can retrieve a prior fix that restored that guard. Inverse, structural, and test scores are ranked separately. Matching abstains when evidence is below <code>min_evidence</code>, history is shallow, indexing fails, or the change has no usable tokens.</p>
+<p>Additional reviewers are independent of <code>ownership_score</code>. The original ownership recommendation stays unchanged. The feature does not request reviewers, edit CODEOWNERS, or fail CI.</p>
+<p>Benchmark methodology: replay labeled historical cases against CODEOWNERS, the current ownership recommendation, and co-change. Report match precision, incremental expert discovery, test retrieval, irrelevant recommendations, runtime, and storage. Public repositories such as CPython, Django, FastAPI, and Airflow are in scope for that replay. Those measurements have not been run for this change, so no precision or recall gain is claimed.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Git history is not complete expertise, and squash merges hide authors who are absent from the commit and its trailers.</li>
@@ -807,6 +824,8 @@ severity is the worst entry.</p>
 <li>Identity resolution can be ambiguous, and a user-search hit can attach the wrong account.</li>
 <li>Trend scores use recency and frequency only, so they are not <code>ownership_score</code>.</li>
 <li>Repository evidence cannot prove formal ownership, decision authority, operational or incident responsibility, employment, or reviewer availability. Inferred clusters are a hypothesis, not an org chart.</li>
+<li>A historical failure match can retrieve a similar past patch that is unrelated to the current change. Token overlap, tangled commits, and incomplete tests are known false-match sources.</li>
+<li>Historical tests are never executed. Cross-language equivalence and matching after major refactors are out of scope.</li>
 </ul>
 <h2 id="built-on">Built on<a class="headerlink" href="#built-on" title="Permanent link">&para;</a></h2>
 <ul>

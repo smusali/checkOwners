@@ -816,9 +816,9 @@ full lookback for the same repository, commit, and config.</p>
 <li><code>--verbose</code> prints blame cache hits and misses.</li>
 </ul>
 <p><code>cache info</code> reports sizes and this repository's state file, <code>cache clear</code>
-deletes analysis state, graph files, and blame files, and <code>cache purge</code> deletes
-everything including handle files and the identity graph. Those files are
-evicted oldest first above 256 MiB together.</p>
+deletes analysis state, graph files, blame files, and the historical-failures
+index, and <code>cache purge</code> deletes everything including handle files and the
+identity graph. Those files are evicted oldest first above 256 MiB together.</p>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
 <p>Every command resolves the git work-tree root, so it can run from any directory
 inside the repository. <code>PATH</code> arguments are read relative to the current
@@ -898,7 +898,7 @@ from the repository root.</p>
 </tr>
 <tr>
 <td><code>suggest</code></td>
-<td>Recommend a reviewer from expertise and current load. <code>--diff</code> and <code>--pr</code> scope it to a change</td>
+<td>Recommend a reviewer from expertise and current load. <code>--diff</code> and <code>--pr</code> scope it to a change. <code>--historical-failures</code> adds prior corrective-patch leads</td>
 </tr>
 <tr>
 <td><code>diff SPEC</code></td>
@@ -1049,7 +1049,31 @@ key exits 2 and names the line.</p>
 <a id="__codelineno-0-105" name="__codelineno-0-105" href="#__codelineno-0-105"></a><span class="w">  </span><span class="nt">minimum_effective_owners</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <a id="__codelineno-0-106" name="__codelineno-0-106" href="#__codelineno-0-106"></a><span class="w">  </span><span class="nt">require_declared_owner</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <a id="__codelineno-0-107" name="__codelineno-0-107" href="#__codelineno-0-107"></a><span class="w">  </span><span class="nt">require_active_expert</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-108" name="__codelineno-0-108" href="#__codelineno-0-108"></a>
+<a id="__codelineno-0-109" name="__codelineno-0-109" href="#__codelineno-0-109"></a><span class="nt">historical_failures</span><span class="p">:</span>
+<a id="__codelineno-0-110" name="__codelineno-0-110" href="#__codelineno-0-110"></a><span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<a id="__codelineno-0-111" name="__codelineno-0-111" href="#__codelineno-0-111"></a><span class="w">  </span><span class="nt">lookback_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">730</span>
+<a id="__codelineno-0-112" name="__codelineno-0-112" href="#__codelineno-0-112"></a><span class="w">  </span><span class="nt">max_matches_per_change</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-0-113" name="__codelineno-0-113" href="#__codelineno-0-113"></a><span class="w">  </span><span class="nt">matching</span><span class="p">:</span>
+<a id="__codelineno-0-114" name="__codelineno-0-114" href="#__codelineno-0-114"></a><span class="w">    </span><span class="nt">strategy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">structural</span>
+<a id="__codelineno-0-115" name="__codelineno-0-115" href="#__codelineno-0-115"></a><span class="w">    </span><span class="nt">min_evidence</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strong</span>
+<a id="__codelineno-0-116" name="__codelineno-0-116" href="#__codelineno-0-116"></a><span class="w">    </span><span class="nt">cross_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-117" name="__codelineno-0-117" href="#__codelineno-0-117"></a><span class="w">  </span><span class="nt">evidence</span><span class="p">:</span>
+<a id="__codelineno-0-118" name="__codelineno-0-118" href="#__codelineno-0-118"></a><span class="w">    </span><span class="nt">corrective_commits</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-119" name="__codelineno-0-119" href="#__codelineno-0-119"></a><span class="w">    </span><span class="nt">regression_tests</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-120" name="__codelineno-0-120" href="#__codelineno-0-120"></a><span class="w">    </span><span class="nt">reverts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-121" name="__codelineno-0-121" href="#__codelineno-0-121"></a><span class="w">    </span><span class="nt">review_comments</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<a id="__codelineno-0-122" name="__codelineno-0-122" href="#__codelineno-0-122"></a><span class="w">    </span><span class="nt">linked_issues</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<a id="__codelineno-0-123" name="__codelineno-0-123" href="#__codelineno-0-123"></a><span class="w">  </span><span class="nt">recommendations</span><span class="p">:</span>
+<a id="__codelineno-0-124" name="__codelineno-0-124" href="#__codelineno-0-124"></a><span class="w">    </span><span class="nt">max_additional_reviewers</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-0-125" name="__codelineno-0-125" href="#__codelineno-0-125"></a><span class="w">    </span><span class="nt">exclude_pr_author</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-126" name="__codelineno-0-126" href="#__codelineno-0-126"></a><span class="w">    </span><span class="nt">respect_contributor_status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-0-127" name="__codelineno-0-127" href="#__codelineno-0-127"></a><span class="w">    </span><span class="nt">respect_review_load</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
+<p><code>historical_failures</code> stays off unless <code>enabled</code> is true or <code>suggest</code> is run
+with <code>--historical-failures</code>. A match is a review lead, not a defect
+prediction. The index lives beside the ownership cache and does not change
+<code>ownership_score</code>.</p>
 <p><code>policy.drift</code> covers <code>stale</code> and <code>changed</code>, <code>unowned</code> covers <code>missing</code>,
 <code>unowned-file</code>, and <code>observed-unowned</code>, <code>single_expert</code> covers <code>single-expert</code>,
 and <code>invalid_owner</code> covers <code>invalid-owner</code>, <code>owner-permission</code>,
@@ -1302,6 +1326,11 @@ comment needs <code>pull-requests: write</code>, a code scanning upload needs
 <td><code>include_balance</code></td>
 <td><code>"false"</code></td>
 <td>Emit <code>balance_summary</code></td>
+</tr>
+<tr>
+<td><code>historical_failures</code></td>
+<td><code>"false"</code></td>
+<td>Write historical failure leads for the pull request</td>
 </tr>
 <tr>
 <td><code>max_output_entries</code></td>

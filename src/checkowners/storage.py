@@ -47,6 +47,9 @@ HANDLE_CACHE_SUBDIR = "handles"
 IDENTITY_SUBDIR = "identity"
 
 
+FAILURES_SUBDIR = "failures"
+
+
 _HANDLE_CACHE_FILENAME = "handles.json"
 
 
@@ -296,6 +299,11 @@ def file_size(path: Path) -> int:
 def identity_store_path(repo_root: Path) -> Path:
     """Return the identity-graph file for `repo_root`."""
     return base_dir() / IDENTITY_SUBDIR / f"{repo_digest(repo_root)}.json"
+
+
+def failures_index_path(repo_root: Path) -> Path:
+    """Return the historical-failures index path for `repo_root`."""
+    return base_dir() / FAILURES_SUBDIR / f"{repo_digest(repo_root)}.json"
 
 
 def read_json_file(path: Path) -> dict[str, object] | None:

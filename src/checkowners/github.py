@@ -1694,6 +1694,15 @@ def pull_request_base(repository: str, number: int, token: str) -> str:
     return sha
 
 
+def pull_request_author(repository: str, number: int, token: str) -> str:
+    """Return the pull request author login, or an empty string."""
+    _require_pull_read(repository, token)
+    body = _read_json("GET", f"/repos/{repository}/pulls/{number}", token)
+    user = body.get("user") if isinstance(body, dict) else None
+    login = user.get("login") if isinstance(user, dict) else None
+    return login if isinstance(login, str) else ""
+
+
 def publish_check_run(
     *,
     conclusion: Literal["success", "failure"],

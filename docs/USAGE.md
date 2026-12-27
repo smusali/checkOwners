@@ -47,9 +47,9 @@ Global flags go before the command name, as in `checkowners --allow-stale risk`:
 - `--verbose` prints blame cache hits and misses.
 
 `cache info` reports sizes and this repository's state file, `cache clear`
-deletes analysis state, graph files, and blame files, and `cache purge` deletes
-everything including handle files and the identity graph. Those files are
-evicted oldest first above 256 MiB together.
+deletes analysis state, graph files, blame files, and the historical-failures
+index, and `cache purge` deletes everything including handle files and the
+identity graph. Those files are evicted oldest first above 256 MiB together.
 
 ## Commands
 
@@ -76,7 +76,7 @@ from the repository root.
 | `risk` | Rank paths by composite knowledge risk |
 | `qualified-owners (PATH \| --all)` | Per-path qualified owner count with candidate backup reviewers |
 | `simulate --remove @alice` | What breaks when those people leave, from the cached map |
-| `suggest` | Recommend a reviewer from expertise and current load. `--diff` and `--pr` scope it to a change |
+| `suggest` | Recommend a reviewer from expertise and current load. `--diff` and `--pr` scope it to a change. `--historical-failures` adds prior corrective-patch leads |
 | `diff SPEC` | Ownership impact for the paths changed in `base...head` |
 | `graph [--export FORMAT]` | Render the ownership graph as `dot`, `graphml`, `gexf`, or `json` |
 | `topology` | Louvain clustering of collaboration. Exploratory, not an org chart |
@@ -202,7 +202,32 @@ security:
   minimum_effective_owners: 2
   require_declared_owner: true
   require_active_expert: true
+
+historical_failures:
+  enabled: false
+  lookback_days: 730
+  max_matches_per_change: 3
+  matching:
+    strategy: structural
+    min_evidence: strong
+    cross_file: true
+  evidence:
+    corrective_commits: true
+    regression_tests: true
+    reverts: true
+    review_comments: false
+    linked_issues: false
+  recommendations:
+    max_additional_reviewers: 1
+    exclude_pr_author: true
+    respect_contributor_status: true
+    respect_review_load: true
 ```
+
+`historical_failures` stays off unless `enabled` is true or `suggest` is run
+with `--historical-failures`. A match is a review lead, not a defect
+prediction. The index lives beside the ownership cache and does not change
+`ownership_score`.
 
 `policy.drift` covers `stale` and `changed`, `unowned` covers `missing`,
 `unowned-file`, and `observed-unowned`, `single_expert` covers `single-expert`,
@@ -359,6 +384,7 @@ comment needs `pull-requests: write`, a code scanning upload needs
 | `include_bus_factor` | `"true"` | Emit `bus_factor_summary` |
 | `include_decay` | `"true"` | Emit `decay_summary` |
 | `include_balance` | `"false"` | Emit `balance_summary` |
+| `historical_failures` | `"false"` | Write historical failure leads for the pull request |
 | `max_output_entries` | `"50"` | Cap each list in the summaries |
 | `fail_on_drift` | empty | Override `policy.drift.fail`; empty uses the policy |
 | `baseline` | empty | Accepted-findings file |

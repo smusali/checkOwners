@@ -693,9 +693,55 @@ def build(*, limit: int | None = None) -> str:
             parts.append(_more_line(0))
 
     parts.extend(_reviewer_lines(resolved))
+    parts.extend(_historical_lines(resolved))
     parts.append("")
     parts.append(KNOWLEDGE_RISK_NOTICE)
     return "\n".join(parts) + "\n"
+
+
+def _historical_lines(limit: int) -> list[str]:
+    payload = load("historical_failures.json")
+    if payload is None:
+        return []
+    status = payload.get("status")
+    lines = ["", "### Historical failure leads"]
+    if status != "ok":
+        label = status.replace("_", " ") if isinstance(status, str) else "unavailable"
+        lines.append(f"- {md_cell(label)}")
+        return lines
+    reviewers = payload.get("additional_reviewers")
+    if isinstance(reviewers, list):
+        shown = 0
+        for item in reviewers:
+            if not isinstance(item, dict):
+                continue
+            handle = item.get("handle")
+            reason = item.get("reason")
+            if not isinstance(handle, str) or not handle:
+                continue
+            detail = reason if isinstance(reason, str) else "historical match"
+            lines.append(f"- `{md_cell(handle)}`: {md_cell(detail)}")
+            shown += 1
+            if shown >= limit:
+                break
+    matches = payload.get("matches")
+    if isinstance(matches, list):
+        for item in matches[:limit]:
+            if not isinstance(item, dict):
+                continue
+            sha = item.get("episode_sha")
+            tests = item.get("tests")
+            if not isinstance(sha, str):
+                continue
+            test_text = ""
+            if isinstance(tests, list):
+                test_text = ", ".join(path for path in tests if isinstance(path, str))
+            suffix = f" tests: {md_cell(test_text)}" if test_text else ""
+            lines.append(f"- commit `{md_cell(sha[:12])}`{suffix}")
+    if len(lines) == 2:
+        lines.append("- none")
+    lines.append("- A historical match is a review lead, not a defect prediction.")
+    return lines
 
 
 def write_step_summary(text: str) -> None:

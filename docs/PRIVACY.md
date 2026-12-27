@@ -6,7 +6,7 @@ checkOwners reads git history on the machine where it runs and writes an ownersh
 
 `output.anonymize`, `output.aggregate_only`, `privacy.redact_emails` (`--redact-emails`), `identity.mode`, and `contributors.exclude` control what reports may show. See [Privacy controls](USAGE.md#privacy-controls).
 
-`suggest` is the report most likely to be misused for individual evaluation. It names people only to recommend a reviewer. `output.anonymize` replaces those names with `person-` tokens. `output.aggregate_only` drops names, the recommendation, and per-person load fields, and keeps `load_signal` plus path-level `review_concentration` and divergence. Do not use either form in a performance review.
+`suggest` is the report most likely to be misused for individual evaluation. It names people only to recommend a reviewer. `output.anonymize` replaces those names with `person-` tokens. `output.aggregate_only` drops names, the recommendation, historical additional reviewers, and per-person load fields, and keeps `load_signal` plus path-level `review_concentration` and divergence. Do not use either form in a performance review. Historical failure leads name a prior fixer only as a review lead.
 
 ## What is read
 

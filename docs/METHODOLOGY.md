@@ -104,6 +104,18 @@ severity is the worst entry.
 - Blame is `git blame --line-porcelain`, one process per path on a thread pool, cached by blob SHA. A replacement has to match porcelain line attribution.
 - There is no webhook. The Action writes bounded summaries and the calling workflow, which already holds the secrets, delivers them.
 
+## Historical failure leads
+
+When `suggest --diff` or `suggest --pr` runs with historical failures enabled, checkOwners mines first-parent history up to the change cutoff. A commit becomes an episode only with combined evidence: a production edit plus a regression test, a corrective revert, a linked issue, or a follow-up fix. A `fix:` prefix alone is not enough. Reverts of a recorded fix are not treated as new corrective episodes.
+
+Each episode stores the commit, parent, paths, symbols, normalized edits, related tests, participants, timestamp, evidence quality, and whether a link was explicit or inferred. Fingerprints keep edit direction, guards, operators, and a few control-flow cues. Python uses the `ast` module when the file parses. Other languages use a token fallback. Fingerprints from different languages are not treated as equivalent.
+
+The current diff is compared with the inverse of each historical corrective patch, so a removed null guard can retrieve a prior fix that restored that guard. Inverse, structural, and test scores are ranked separately. Matching abstains when evidence is below `min_evidence`, history is shallow, indexing fails, or the change has no usable tokens.
+
+Additional reviewers are independent of `ownership_score`. The original ownership recommendation stays unchanged. The feature does not request reviewers, edit CODEOWNERS, or fail CI.
+
+Benchmark methodology: replay labeled historical cases against CODEOWNERS, the current ownership recommendation, and co-change. Report match precision, incremental expert discovery, test retrieval, irrelevant recommendations, runtime, and storage. Public repositories such as CPython, Django, FastAPI, and Airflow are in scope for that replay. Those measurements have not been run for this change, so no precision or recall gain is claimed.
+
 ## Limits
 
 - Git history is not complete expertise, and squash merges hide authors who are absent from the commit and its trailers.
@@ -113,6 +125,8 @@ severity is the worst entry.
 - Identity resolution can be ambiguous, and a user-search hit can attach the wrong account.
 - Trend scores use recency and frequency only, so they are not `ownership_score`.
 - Repository evidence cannot prove formal ownership, decision authority, operational or incident responsibility, employment, or reviewer availability. Inferred clusters are a hypothesis, not an org chart.
+- A historical failure match can retrieve a similar past patch that is unrelated to the current change. Token overlap, tangled commits, and incomplete tests are known false-match sources.
+- Historical tests are never executed. Cross-language equivalence and matching after major refactors are out of scope.
 
 ## Built on
 

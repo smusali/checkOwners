@@ -56,6 +56,7 @@ from checkowners.privacy import stored_identity
 from checkowners.providers import evidence_from_payload, evidence_payload
 from checkowners.storage import (
     CACHE_LIMIT_BYTES,
+    FAILURES_SUBDIR,
     GRAPH_CACHE_SUBDIR,
     HANDLE_CACHE_SUBDIR,
     STATE_SUBDIR,
@@ -737,8 +738,13 @@ def cache_info(repo_root: Path | None = None) -> CacheInfo:
 
 
 def cache_clear() -> int:
-    """Delete state, graph, and blame JSON files. Return how many files were removed."""
-    return _unlink_json(STATE_SUBDIR) + _unlink_json(GRAPH_CACHE_SUBDIR) + _clear_blame_cache()
+    """Delete state, graph, blame, and failures JSON files. Return how many files were removed."""
+    return (
+        _unlink_json(STATE_SUBDIR)
+        + _unlink_json(GRAPH_CACHE_SUBDIR)
+        + _clear_blame_cache()
+        + _unlink_json(FAILURES_SUBDIR)
+    )
 
 
 def cache_purge() -> int:

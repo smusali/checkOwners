@@ -191,6 +191,42 @@ class PrivacyConfig:
 
 
 @dataclass(frozen=True)
+class HistoricalMatchingConfig:
+    strategy: str = "structural"
+    min_evidence: str = "strong"
+    cross_file: bool = True
+
+
+@dataclass(frozen=True)
+class HistoricalEvidenceConfig:
+    corrective_commits: bool = True
+    regression_tests: bool = True
+    reverts: bool = True
+    review_comments: bool = False
+    linked_issues: bool = False
+
+
+@dataclass(frozen=True)
+class HistoricalRecommendationsConfig:
+    max_additional_reviewers: int = 1
+    exclude_pr_author: bool = True
+    respect_contributor_status: bool = True
+    respect_review_load: bool = True
+
+
+@dataclass(frozen=True)
+class HistoricalFailuresConfig:
+    enabled: bool = False
+    lookback_days: int = 730
+    max_matches_per_change: int = 3
+    matching: HistoricalMatchingConfig = field(default_factory=HistoricalMatchingConfig)
+    evidence: HistoricalEvidenceConfig = field(default_factory=HistoricalEvidenceConfig)
+    recommendations: HistoricalRecommendationsConfig = field(
+        default_factory=HistoricalRecommendationsConfig
+    )
+
+
+@dataclass(frozen=True)
 class IdentityOverride:
     emails: tuple[str, ...] = ()
     aliases: tuple[str, ...] = ()
@@ -213,6 +249,7 @@ class Config:
     policy: PolicyConfig = field(default_factory=PolicyConfig)
     security: SecurityPolicy = field(default_factory=SecurityPolicy)
     privacy: PrivacyConfig = field(default_factory=PrivacyConfig)
+    historical_failures: HistoricalFailuresConfig = field(default_factory=HistoricalFailuresConfig)
     identity_mode: IdentityMode = "handle"
     contributors_exclude: tuple[str, ...] = ()
     suppressions: tuple[Suppression, ...] = ()
@@ -265,6 +302,7 @@ _ALLOWED_TOP_LEVEL: frozenset[str] = frozenset(
         "contributors",
         "criticality",
         "identities",
+        "historical_failures",
     }
 )
 
@@ -525,6 +563,7 @@ def _normalize_config(raw: dict[str, Any]) -> dict[str, Any]:
         msg = "suppressions must be a list"
         raise ValueError(msg)
     _validate_policy(translated.get("policy"))
+    _validate_historical_failures(translated.get("historical_failures"))
     bots = translated.get("bots")
     translated["analysis"] = _translate_analysis(translated.get("analysis"), bots)
     translated["bot_addresses"] = _string_tuple(
@@ -643,6 +682,9 @@ def _merge_config(raw: dict[str, Any]) -> Config:
     kwargs["identity_do_not_merge"] = _build_do_not_merge(identity)
     kwargs["identity_overrides"] = _build_identity_overrides(raw.get("identities"))
     kwargs["privacy"] = _build_privacy_config(_mapping_section(raw, "privacy"))
+    kwargs["historical_failures"] = _build_historical_failures_config(
+        _mapping_section(raw, "historical_failures")
+    )
     kwargs["contributors_exclude"] = _build_contributors_exclude(raw.get("contributors"))
     kwargs["contributor_roster"] = _build_contributor_roster(raw.get("contributors"))
     addresses = raw.get("bot_addresses", ())
@@ -878,6 +920,78 @@ def _build_identity_mode(identity: dict[str, Any]) -> IdentityMode:
         msg = f"Invalid identity.mode: {mode!r}; expected one of {sorted(_IDENTITY_MODES)}"
         raise ValueError(msg)
     return mode
+
+
+def _validate_historical_failures(section: object) -> None:
+    if section is None:
+        return
+    data = _require_mapping(section, "historical_failures")
+    _reject_unknown_keys(data, _ALLOWED_HISTORICAL, "historical_failures")
+    if "matching" in data:
+        matching = _require_mapping(data["matching"], "historical_failures.matching")
+        _reject_unknown_keys(matching, _ALLOWED_HISTORICAL_MATCHING, "historical_failures.matching")
+    if "evidence" in data:
+        evidence = _require_mapping(data["evidence"], "historical_failures.evidence")
+        _reject_unknown_keys(evidence, _ALLOWED_HISTORICAL_EVIDENCE, "historical_failures.evidence")
+    if "recommendations" in data:
+        recommendations = _require_mapping(
+            data["recommendations"],
+            "historical_failures.recommendations",
+        )
+        _reject_unknown_keys(
+            recommendations,
+            _ALLOWED_HISTORICAL_RECOMMENDATIONS,
+            "historical_failures.recommendations",
+        )
+    _build_historical_failures_config(data)
+
+
+def _build_historical_failures_config(data: dict[str, Any]) -> HistoricalFailuresConfig:
+    defaults = HistoricalFailuresConfig()
+    enabled = defaults.enabled
+    lookback = defaults.lookback_days
+    max_matches = defaults.max_matches_per_change
+    if "enabled" in data:
+        enabled = _require_bool(data["enabled"], "historical_failures.enabled")
+    if "lookback_days" in data:
+        lookback = _require_positive_int(data["lookback_days"], "historical_failures.lookback_days")
+    if "max_matches_per_change" in data:
+        max_matches = _require_positive_int(
+            data["max_matches_per_change"],
+            "historical_failures.max_matches_per_change",
+        )
+    matching = defaults.matching
+    if "matching" in data:
+        matching = _section(
+            HistoricalMatchingConfig,
+            "historical_failures.matching",
+            _require_mapping(data["matching"], "historical_failures.matching"),
+            _HISTORICAL_MATCHING_KEYS,
+        )
+    evidence = defaults.evidence
+    if "evidence" in data:
+        evidence = _section(
+            HistoricalEvidenceConfig,
+            "historical_failures.evidence",
+            _require_mapping(data["evidence"], "historical_failures.evidence"),
+            _HISTORICAL_EVIDENCE_KEYS,
+        )
+    recommendations = defaults.recommendations
+    if "recommendations" in data:
+        recommendations = _section(
+            HistoricalRecommendationsConfig,
+            "historical_failures.recommendations",
+            _require_mapping(data["recommendations"], "historical_failures.recommendations"),
+            _HISTORICAL_RECOMMENDATION_KEYS,
+        )
+    return HistoricalFailuresConfig(
+        enabled=enabled,
+        lookback_days=lookback,
+        max_matches_per_change=max_matches,
+        matching=matching,
+        evidence=evidence,
+        recommendations=recommendations,
+    )
 
 
 def _build_privacy_config(data: dict[str, Any]) -> PrivacyConfig:
@@ -1376,6 +1490,41 @@ _ALLOWED_OUTPUT: frozenset[str] = _allowed(_OUTPUT_KEYS)
 _ALLOWED_DRIFT: frozenset[str] = _allowed(_DRIFT_KEYS)
 _ALLOWED_GITHUB: frozenset[str] = _allowed(_GITHUB_KEYS, "token")
 _ALLOWED_GIT: frozenset[str] = _allowed(_GIT_KEYS)
+
+_HISTORICAL_MATCHING_KEYS: tuple[_Key, ...] = (
+    _Key("strategy", _literal(frozenset({"structural"}), "structural")),
+    _Key(
+        "min_evidence",
+        _literal(frozenset({"strong", "medium", "weak"}), "strong, medium, or weak"),
+    ),
+    _Key("cross_file", _require_bool),
+)
+_HISTORICAL_EVIDENCE_KEYS: tuple[_Key, ...] = (
+    _Key("corrective_commits", _require_bool),
+    _Key("regression_tests", _require_bool),
+    _Key("reverts", _require_bool),
+    _Key("review_comments", _require_bool),
+    _Key("linked_issues", _require_bool),
+)
+_HISTORICAL_RECOMMENDATION_KEYS: tuple[_Key, ...] = (
+    _Key("max_additional_reviewers", _require_positive_int),
+    _Key("exclude_pr_author", _require_bool),
+    _Key("respect_contributor_status", _require_bool),
+    _Key("respect_review_load", _require_bool),
+)
+_ALLOWED_HISTORICAL: frozenset[str] = frozenset(
+    {
+        "enabled",
+        "lookback_days",
+        "max_matches_per_change",
+        "matching",
+        "evidence",
+        "recommendations",
+    }
+)
+_ALLOWED_HISTORICAL_MATCHING: frozenset[str] = _allowed(_HISTORICAL_MATCHING_KEYS)
+_ALLOWED_HISTORICAL_EVIDENCE: frozenset[str] = _allowed(_HISTORICAL_EVIDENCE_KEYS)
+_ALLOWED_HISTORICAL_RECOMMENDATIONS: frozenset[str] = _allowed(_HISTORICAL_RECOMMENDATION_KEYS)
 
 
 _ALLOWED_SECTIONS: dict[str, frozenset[str]] = {

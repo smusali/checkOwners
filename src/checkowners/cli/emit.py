@@ -24,6 +24,7 @@ from checkowners.change import (
     merge_base,
     render_diff,
     render_suggest,
+    split_spec,
 )
 from checkowners.cli.analysis import (
     _change_loader,
@@ -42,6 +43,7 @@ from checkowners.cli.common import (
     _stamp_output,
     console,
     err_console,
+    run_options,
 )
 from checkowners.concentration import (
     BusFactorReport,
@@ -52,12 +54,24 @@ from checkowners.concentration import (
 from checkowners.config import (
     Config,
 )
+from checkowners.failures import (
+    historical_payload,
+    recommend_historical_reviewers,
+    render_historical,
+)
+from checkowners.failures.models import HistoricalFailuresReport
 from checkowners.generate import (
     GenerateResult,
     codeowners_write_metrics,
 )
+from checkowners.git import head_commit_sha, resolve_as_of
 from checkowners.github import (
+    ReconciliationError,
     ReconciliationResult,
+    get_github_token,
+    github_repository,
+    offline_enabled,
+    pull_request_author,
 )
 from checkowners.graph import (
     TransferResult,
@@ -468,17 +482,22 @@ def _emit_change(
     *,
     json_output: bool,
     long: bool,
+    historical_failures: bool = False,
 ) -> None:
     config = _load_config()
     repo_root = _repo_root()
+    enabled = long and (historical_failures or config.historical_failures.enabled)
+    historical = None
     try:
         if number is not None:
             paths, base = _pull_request_change(repo_root, number)
+            head = head_commit_sha(repo_root)
         else:
             if spec is None:
                 raise typer.BadParameter("SPEC is required")
             paths = changed_paths(repo_root, spec, exclude=config.paths.exclude)
             base = merge_base(repo_root, spec)
+            head = split_spec(spec)[1]
         report = build_change(
             repo_root,
             config,
@@ -487,13 +506,95 @@ def _emit_change(
             load=_change_loader(repo_root, config),
             team_resolve=_change_team_resolver(config, repo_root),
         )
+        if enabled:
+            historical = _historical_for_change(
+                repo_root,
+                config,
+                paths,
+                base=base,
+                head=head,
+                cutoff=base,
+                report_handles=tuple(
+                    row.handle for row in (*report.recommended, *report.not_recommended)
+                ),
+                pr_author=_change_pr_author(repo_root, number),
+            )
     except (ValueError, subprocess.CalledProcessError, OSError) as exc:
         _guard_ownership(exc)
+    payload = change_payload(report)
+    if historical is not None:
+        payload["historical_failures"] = historical_payload(historical)
     if json_output:
-        _emit_json(change_payload(report))
+        _emit_json(payload)
         return
     text = render_suggest(report) if long else render_diff(report)
+    if historical is not None:
+        text = text.rstrip("\n") + "\n" + render_historical(historical)
     typer.echo(scrub_text(text, config, _repo_id()), nl=False)
+
+
+def _historical_for_change(
+    repo_root: Path,
+    config: Config,
+    paths: tuple[str, ...],
+    *,
+    base: str,
+    head: str,
+    cutoff: str,
+    report_handles: tuple[str, ...],
+    pr_author: str,
+) -> HistoricalFailuresReport:
+    as_of = resolve_as_of(run_options().as_of, repo_root)
+    ownership = _change_loader(repo_root, config)(paths, None) if paths else None
+    return recommend_historical_reviewers(
+        repo_root,
+        config,
+        paths,
+        base=base,
+        head=head,
+        cutoff=cutoff,
+        as_of=as_of,
+        existing=report_handles,
+        pr_author=pr_author,
+        ownership=ownership,
+        write_index=not run_options().no_cache,
+    )
+
+
+def _change_pr_author(repo_root: Path, number: int | None) -> str:
+    if number is None or offline_enabled():
+        return _event_pr_author()
+    token = get_github_token()
+    if not token:
+        return _event_pr_author()
+    try:
+        repository = github_repository(repo_root)
+    except ReconciliationError:
+        return _event_pr_author()
+    return pull_request_author(repository, number, token) or _event_pr_author()
+
+
+def _event_pr_author() -> str:
+    raw = os.environ.get("GITHUB_EVENT_PATH", "").strip()
+    if not raw:
+        return ""
+    path = Path(raw)
+    if not path.is_file():
+        return ""
+    try:
+        loaded: object = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    if not isinstance(loaded, dict):
+        return ""
+    pull = loaded.get("pull_request")
+    if not isinstance(pull, dict):
+        return ""
+    user = pull.get("user")
+    if not isinstance(user, dict):
+        return ""
+    login = user.get("login")
+    return login if isinstance(login, str) else ""
 
 
 def _onboarding_payload(report: OnboardingPath) -> dict[str, object]:

@@ -53,3 +53,6 @@ github:
   resolve_handles: true
   resolve_teams: false
   api_enabled: false
+
+historical_failures:
+  enabled: false

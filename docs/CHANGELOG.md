@@ -10,6 +10,12 @@ Each dated heading is the UTC calendar day that version was published to PyPI. `
 
 Patch releases stay on the 0.7.x line.
 
+### Added
+
+- `suggest --diff` and `suggest --pr` accept `--historical-failures`, which adds review leads from prior corrective patches without changing ownership scores.
+- `historical_failures` in `.github/checkowners.yml` configures that opt-in path. The default remains off.
+- The Action `historical_failures` input writes `historical_failures.json` and a separate pull-request comment section.
+
 ### Fixed
 
 - Inline comments that follow a tab are ignored, so a tab-aligned CODEOWNERS file that GitHub accepts is valid.

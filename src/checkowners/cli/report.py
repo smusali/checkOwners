@@ -18,6 +18,7 @@ from checkowners.action_report import (
     publish_outputs,
     write_step_summary,
 )
+from checkowners.change import changed_paths
 from checkowners.cli.analysis import (
     _apply_extra_gaps,
     _load_or_analyze,
@@ -50,6 +51,7 @@ from checkowners.cli.common import (
     err_console,
     exit_with,
     resolve_baseline,
+    run_options,
 )
 from checkowners.cli.emit import (
     _balance_payload,
@@ -78,6 +80,7 @@ from checkowners.concentration import (
     compute_qualified_owners,
 )
 from checkowners.config import (
+    Config,
     find_codeowners_path,
 )
 from checkowners.drift import (
@@ -87,8 +90,12 @@ from checkowners.drift import (
     team_comparison_payload,
 )
 from checkowners.errors import ExitCode
+from checkowners.failures import historical_payload as failures_payload
+from checkowners.failures import recommend_historical_reviewers
 from checkowners.git import (
     GitRequirementError,
+    head_commit_sha,
+    resolve_as_of,
 )
 from checkowners.github import (
     publish_check_run,
@@ -104,6 +111,7 @@ from checkowners.identity import (
     revert_merge,
     save_identity_graph,
 )
+from checkowners.models import OwnershipMap
 from checkowners.patterns import parse_rules, read_codeowners
 from checkowners.risk import (
     assess_risk,
@@ -194,6 +202,14 @@ def github_action(
             help="Write balance.json and the balance_summary output.",
         ),
     ] = False,
+    historical_failures: Annotated[
+        bool,
+        typer.Option(
+            "--historical-failures/--no-historical-failures",
+            envvar="CHECKOWNERS_HISTORICAL_FAILURES",
+            help="Write historical_failures.json for the current pull request.",
+        ),
+    ] = False,
     max_output_entries: Annotated[
         int,
         typer.Option(
@@ -221,6 +237,7 @@ def github_action(
     owners_report: BusFactorReport | None = None
     decay_payload: dict[str, object] | None = None
     balance_payload: dict[str, object] | None = None
+    historical_payload: dict[str, object] | None = None
     decay_count = 0
     try:
         config = _drift_override(_load_config(), fail_on_drift)
@@ -245,6 +262,8 @@ def github_action(
                 rules=_codeowners_rules(codeowners_path),
             )
             balance_payload = _balance_payload(balance_report)
+        if historical_failures or config.historical_failures.enabled:
+            historical_payload = _action_historical(repo_root, config, ownership)
     except typer.Exit:
         _publish_action_failure()
         raise
@@ -302,7 +321,6 @@ def github_action(
         decay_payload = _stamp_output(decay_payload, ownership)
     if balance_payload is not None:
         balance_payload = _stamp_output(balance_payload, ownership)
-
     _write_action_json(output_path("drift.json"), drift_payload)
     if bus_payload is not None:
         _write_action_json(output_path("bus_factor.json"), bus_payload)
@@ -310,6 +328,8 @@ def github_action(
         _write_action_json(output_path("decay.json"), decay_payload)
     if balance_payload is not None:
         _write_action_json(output_path("balance.json"), balance_payload)
+    if historical_payload is not None:
+        _write_action_json(output_path("historical_failures.json"), historical_payload)
 
     findings = _action_findings(
         repo_root,
@@ -478,3 +498,60 @@ def report(
         exit_with(ExitCode.INTERNAL)
     _report_notice()
     typer.echo(str(destination))
+
+
+def _action_historical(
+    repo_root: Path,
+    config: Config,
+    ownership: OwnershipMap,
+) -> dict[str, object] | None:
+    if os.environ.get("GITHUB_EVENT_NAME", "") != "pull_request":
+        return None
+    event = _pull_request_event()
+    if event is None:
+        return None
+    base = event[0]
+    author = event[1]
+    head = head_commit_sha(repo_root)
+    paths = changed_paths(repo_root, f"{base}...{head}", exclude=config.paths.exclude)
+    as_of = resolve_as_of(run_options().as_of, repo_root)
+    report = recommend_historical_reviewers(
+        repo_root,
+        config,
+        paths,
+        base=base,
+        head=head,
+        cutoff=base,
+        as_of=as_of,
+        existing=(),
+        pr_author=author,
+        ownership=ownership,
+        write_index=not run_options().no_cache,
+    )
+    return failures_payload(report)
+
+
+def _pull_request_event() -> tuple[str, str] | None:
+    raw = os.environ.get("GITHUB_EVENT_PATH", "").strip()
+    if not raw:
+        return None
+    path = Path(raw)
+    if not path.is_file():
+        return None
+    try:
+        loaded: object = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(loaded, dict):
+        return None
+    pull = loaded.get("pull_request")
+    if not isinstance(pull, dict):
+        return None
+    base = pull.get("base")
+    sha = base.get("sha") if isinstance(base, dict) else None
+    user = pull.get("user")
+    login = user.get("login") if isinstance(user, dict) else None
+    if not isinstance(sha, str) or not sha:
+        return None
+    author = login if isinstance(login, str) else ""
+    return sha, author

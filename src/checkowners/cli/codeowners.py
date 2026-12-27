@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 from rich.markup import escape
@@ -101,9 +101,6 @@ from checkowners.report_formats import (
     findings_for_validation,
 )
 from checkowners.validate import validate_codeowners
-
-if TYPE_CHECKING:
-    pass
 
 commands = typer.Typer()
 baseline = typer.Typer(help="Manage the accepted-findings baseline.")

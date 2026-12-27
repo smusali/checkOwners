@@ -8,7 +8,7 @@ import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 import typer
 
@@ -116,9 +116,6 @@ from checkowners.topology import (
     TeamComparison,
     TopologyReport,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 def public_payload(

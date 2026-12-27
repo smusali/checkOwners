@@ -6,7 +6,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 
@@ -128,9 +128,6 @@ from checkowners.storage import (
 from checkowners.suggest import analyze_balance
 from checkowners.topology import infer_topology
 from checkowners.trends import analyze_trends
-
-if TYPE_CHECKING:
-    pass
 
 commands = typer.Typer()
 cache = typer.Typer(help="Inspect and delete the on-disk cache.")

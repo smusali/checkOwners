@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 from rich.markup import escape
@@ -85,9 +85,6 @@ from checkowners.privacy import (
 from checkowners.topology import (
     infer_topology,
 )
-
-if TYPE_CHECKING:
-    pass
 
 commands = typer.Typer()
 

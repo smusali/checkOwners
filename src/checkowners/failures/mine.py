@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from checkowners.config import Config
+from checkowners.config import Config, MinEvidence
 from checkowners.failures.models import (
     INDEX_VERSION,
     EditFingerprint,
@@ -21,14 +21,13 @@ from checkowners.failures.models import (
     Participant,
 )
 from checkowners.git import mailmap_flag, run_git
-from checkowners.history import lookback_start
+from checkowners.history import coauthor_contacts, lookback_start
 
 _COMMIT_MARK = "COMMIT_START"
 _BODY_START = "BODY_START"
 _BODY_END = "BODY_END"
 _REVERT = re.compile(r"(?i)(?:this reverts commit|revert(?:s|ed)?(?: commit)?)\s+([0-9a-f]{7,40})")
 _ISSUE = re.compile(r"(?i)\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\s+#(\d+)\b")
-_COAUTHOR = re.compile(r"(?i)^co-authored-by:\s*(.*?)\s*<([^<>\s]+@[^<>\s]+)>\s*$")
 _REVIEWED = re.compile(r"(?i)^reviewed-by:\s*(.*?)\s*<([^<>\s]+@[^<>\s]+)>\s*$")
 _FIX_PREFIX = re.compile(r"(?i)^fix(?:\([^)]+\))?:")
 _TOKEN = re.compile(
@@ -463,9 +462,9 @@ def _bug_words(subject: str) -> bool:
     return "regression" in lowered or "bug" in lowered
 
 
-def _meets(quality: EvidenceQuality, minimum: str) -> bool:
+def _meets(quality: EvidenceQuality, minimum: MinEvidence) -> bool:
     order = {"weak": 1, "medium": 2, "strong": 3}
-    return order[quality] >= order.get(minimum, 3)
+    return order[quality] >= order[minimum]
 
 
 def _reverted_sha(message: str) -> str:
@@ -565,10 +564,8 @@ def _participants(
     if tests:
         people.append(Participant(author, "test_author"))
     if config.git.count_co_authors:
-        for line in commit.body.splitlines():
-            match = _COAUTHOR.match(line.strip())
-            if match:
-                people.append(Participant(match.group(2), "coauthor"))
+        for _name, email in coauthor_contacts(commit.body):
+            people.append(Participant(email, "coauthor"))
     if config.historical_failures.evidence.review_comments:
         for line in commit.body.splitlines():
             match = _REVIEWED.match(line.strip())

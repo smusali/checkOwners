@@ -41,6 +41,7 @@ FindingRule = Literal[
     "orphaned-owner",
     "missing-codeowners",
 ]
+_FINDING_RULES = frozenset(get_args(FindingRule))
 PolicyLevel = Literal["error", "warning"]
 PolicyCheck = Literal[
     "drift",
@@ -129,6 +130,11 @@ class RunOptions:
 def is_contributor_status(value: str) -> TypeGuard[ContributorStatus]:
     """Return whether `value` is one of the contributor status names."""
     return value in _CONTRIBUTOR_STATUSES
+
+
+def is_finding_rule(value: str) -> TypeGuard[FindingRule]:
+    """Return whether `value` is one of the finding rule names."""
+    return value in _FINDING_RULES
 
 
 GapCode = Literal[

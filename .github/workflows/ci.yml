@@ -51,7 +51,6 @@ jobs:
         shell: bash
     env:
       UV_PYTHON: ${{ matrix.python-version }}
-    continue-on-error: ${{ matrix.os == 'macos-latest' && github.event_name == 'schedule' }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix: ${{ fromJSON(needs.select-test-matrix.outputs.matrix) }}
@@ -150,6 +149,28 @@ jobs:
       - name: Check the repository identity
         run: bash tools/check_repo.sh
 
+  dead-code:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        run: python -m pip install --quiet "$PIN_UV"
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --all-extras --group dev
+
+      - name: Find unused code
+        run: uv run vulture
+
   action-install:
     name: action-install (${{ matrix.python-version }})
     runs-on: ubuntu-latest
@@ -236,17 +257,17 @@ jobs:
 
   check:
     if: always()
-    needs: [select-test-matrix, test, smoke, lint, action-install, reusable, deps-lowest, deps-highest]
+    needs: [select-test-matrix, test, smoke, lint, dead-code, action-install, reusable, deps-lowest, deps-highest]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Fail unless every required job succeeded
         env:
-          EVENT: ${{ github.event_name }}
           MATRIX: ${{ needs.select-test-matrix.result }}
           TEST: ${{ needs.test.result }}
           SMOKE: ${{ needs.smoke.result }}
           LINT: ${{ needs.lint.result }}
+          DEAD: ${{ needs.dead-code.result }}
           INSTALL: ${{ needs.action-install.result }}
           REUSABLE: ${{ needs.reusable.result }}
           LOWEST: ${{ needs.deps-lowest.result }}
@@ -255,28 +276,14 @@ jobs:
           set -euo pipefail
           test "$MATRIX" = success
           test "$LINT" = success
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            test "$DEAD" = success
+          else
+            test "$DEAD" = skipped
+          fi
           test "$INSTALL" = success
           test "$REUSABLE" = success
           test "$LOWEST" = success
           test "$HIGHEST" = success
-          case "$TEST" in
-            success)
-              test "$SMOKE" = success
-              ;;
-            cancelled|abandoned)
-              # Queued macOS cells can be cancelled or abandoned before any
-              # step runs. Ubuntu and Windows already passed.
-              case "$EVENT" in
-                push|schedule|workflow_dispatch) ;;
-                *)
-                  echo "test job: $TEST" >&2
-                  exit 1
-                  ;;
-              esac
-              test "$SMOKE" = skipped
-              ;;
-            *)
-              echo "test job: $TEST" >&2
-              exit 1
-              ;;
-          esac
+          test "$TEST" = success
+          test "$SMOKE" = success

@@ -73,7 +73,7 @@ def recommend_historical_reviewers(
         return HistoricalFailuresReport(status, (), (), cutoff)
     if language_status == "unsupported_language":
         return HistoricalFailuresReport("unsupported_language", (), (), cutoff)
-    matches = match_episodes(repo_root, base, head, paths, episodes, config)
+    matches = match_episodes(edits, fingerprint, episodes, config)
     if not matches:
         return HistoricalFailuresReport("no_matches", (), (), cutoff)
     reviewers = recommend_from_matches(

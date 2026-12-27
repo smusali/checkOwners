@@ -94,26 +94,10 @@ flowchart LR
   Score --> Comment["PR comment"]
 ```
 
-The dotted edges are optional and gated. Git history is the only required
-input, and every output below is written by checkOwners itself; a webhook is
-posted by the caller's workflow from the Action outputs.
+The dotted edges are optional and gated. Git history is the only required input, and every output below is written by checkOwners itself; a webhook is posted by the caller's workflow from the Action outputs.
 
 Identity resolution is local first: a configured identity, `.mailmap`, GitHub noreply addresses, then this repository's handle file. A commit lookup sends a SHA and reads `author.login` and account type. User search still sends the email and is last. Org membership is one members request when `github.org` is set. Review coverage and team resolution are API steps and run only under the gates in [What leaves the machine](#what-leaves-the-machine). Outputs are the terminal, local report files, `GITHUB_OUTPUT`, and the pull-request comment. A webhook is optional and is posted by the caller's workflow from `GITHUB_OUTPUT`, not by checkOwners. `output.aggregate_only` drops identities from `identity audit` and leaves `duplicate_count`.
 
 ## Threat model
 
-**What source data is read?** Git history, blame, mailmap, ignore-revs, gitattributes, CODEOWNERS, and `.github/checkowners.yml`. Source file contents are not uploaded.
-
-**What leaves the machine?** Nothing under `--offline` or with no token. Otherwise the calls in [What leaves the machine](#what-leaves-the-machine): an unresolved email on user search, repository and pull-request metadata for review coverage, organization and team membership for team resolution, and the report body when the Action comments.
-
-**When is GitHub contacted?** Only when a gate above is on and `GITHUB_TOKEN` is set. Local noreply parsing, mailmap, and cache hits do not contact GitHub.
-
-**What is cached?** The ownership map, the ownership graph, and the handle map, under `~/.checkowners/` or `CHECKOWNERS_STATE_DIR`.
-
-**Does the cache contain sensitive identities?** Yes. Emails are `email:` tokens, not raw addresses. `@handles` are stored in full. Treat the directory as personal data.
-
-**Where is it stored?** On the machine that ran the command. The Action uses the runner temp directory. Do not commit the cache. This repo's `.gitignore` ignores `.checkowners/`.
-
-**How are tokens handled?** The only supported token source is the `GITHUB_TOKEN` environment variable. `github.token` in config is rejected because that file is committed. See [SECURITY.md](https://github.com/smusali/checkowners/blob/main/SECURITY.md).
-
-**What permissions are required?** The per-feature permissions are in [the FAQ](FAQ.md#what-permissions-does-each-feature-need), and the workflow blocks are in [GitHub Actions](USAGE.md#github-actions).
+The tables above are the source of truth for what is read, sent, and stored. `--offline` or a missing token sends nothing. The cache holds `email:` tokens and full `@handles`; treat it as personal data and do not commit it. The only supported token source is `GITHUB_TOKEN`; see [SECURITY.md](https://github.com/smusali/checkowners/blob/main/SECURITY.md). Per-feature permissions are in [the FAQ](FAQ.md#what-permissions-does-each-feature-need).

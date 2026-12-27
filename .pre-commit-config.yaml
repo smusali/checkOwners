@@ -1,12 +1,13 @@
-# Install with: pip install pre-commit && pre-commit install
+# Install with: uv run pre-commit install
 default_install_hook_types: [pre-commit, pre-push]
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.14
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+        types_or: [python, pyi]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
@@ -17,10 +18,16 @@ repos:
     hooks:
       - id: mypy-strict
         name: mypy --strict
-        entry: python3 tools/with_venv.py mypy --strict src/checkowners/
+        entry: python3 tools/with_venv.py mypy
         language: system
         pass_filenames: false
-        files: ^src/checkowners/.*\.py$
+        files: ^(src/checkowners|tests|tools)/.*\.py$
+      - id: vulture
+        name: vulture
+        entry: python3 tools/with_venv.py vulture
+        language: system
+        pass_filenames: false
+        files: ^(src/checkowners|tests|tools)/.*\.py$|^pyproject\.toml$
       - id: checkowners-validate
         name: Validate CODEOWNERS syntax
         entry: python3 tools/with_venv.py checkowners validate

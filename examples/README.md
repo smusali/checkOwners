@@ -8,5 +8,3 @@ Reference configs for two common shapes. They are sanitized illustrations, not d
 | [`org-with-teams/`](org-with-teams/) | An organization that collapses owners to `@org/team`, with a shorter recency half-life. |
 
 Neither sample `CODEOWNERS` lives at a location GitHub (or checkOwners) auto-detects at the repository root, so they will not be picked up as this project's ownership file.
-
-[demo.gif](demo.gif) is a `checkowners --offline drift` run on a sanitized tree: `/payments/` is declared `@platform`, and history belongs to `@alice` and `@bob`. [pr-comment.png](pr-comment.png) is the pull-request comment for that run. [sample-CODEOWNERS](sample-CODEOWNERS) is what `generate --force` wrote for the same tree. [sample-output.md](sample-output.md) is trimmed `analyze` and `drift` JSON from this repository.

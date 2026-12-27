@@ -1,11 +1,8 @@
 # Usage
 
-Every command, every configuration key, and the CI integration. The scoring
-model is in [METHODOLOGY.md](METHODOLOGY.md) and common questions are in
-[FAQ.md](FAQ.md).
+Every command, every configuration key, and the CI integration. The scoring model is in [METHODOLOGY.md](METHODOLOGY.md) and common questions are in [FAQ.md](FAQ.md).
 
-> This is a knowledge-risk tool, not a performance-measurement tool. Using it for
-> individual evaluation is unsupported and harmful.
+> This is a knowledge-risk tool, not a performance-measurement tool. Using it for individual evaluation is unsupported and harmful.
 
 ## Pipeline
 
@@ -23,13 +20,7 @@ flowchart LR
   Drift --> Report["CI output"]
 ```
 
-The map lives at `~/.checkowners/state/<repo-hash>.json`, keyed by the
-normalized `origin` URL so two checkouts of one remote share a file, or by the
-absolute path when there is no origin. `CHECKOWNERS_STATE_DIR` moves the cache.
-A command reuses the map when its commit is `HEAD` and the config hash and
-package version match; otherwise it analyzes again, replaying the stored
-baseline since that ref and reusing blame for unchanged blobs, which matches a
-full lookback for the same repository, commit, and config.
+The map lives at `~/.checkowners/state/<repo-hash>.json`, keyed by the normalized `origin` URL so two checkouts of one remote share a file, or by the absolute path when there is no origin. `CHECKOWNERS_STATE_DIR` moves the cache. A command reuses the map when its commit is `HEAD` and the config hash and package version match; otherwise it analyzes again, replaying the stored baseline since that ref and reusing blame for unchanged blobs, which matches a full lookback for the same repository, commit, and config.
 
 Global flags go before the command name, as in `checkowners --allow-stale risk`:
 
@@ -46,17 +37,11 @@ Global flags go before the command name, as in `checkowners --allow-stale risk`:
 - `--fail-on-drift` or `--no-fail-on-drift` forces `policy.drift.fail` for one run.
 - `--verbose` prints blame cache hits and misses.
 
-`cache info` reports sizes and this repository's state file, `cache clear`
-deletes analysis state, graph files, blame files, and the historical-failures
-index, and `cache purge` deletes everything including handle files and the
-identity graph. Those files are evicted oldest first above 256 MiB together.
+`cache info` reports sizes and this repository's state file, `cache clear` deletes analysis state, graph files, blame files, and the historical-failures index, and `cache purge` deletes everything including handle files and the identity graph. Those files are evicted oldest first above 256 MiB together.
 
 ## Commands
 
-Every command resolves the git work-tree root, so it can run from any directory
-inside the repository. `PATH` arguments are read relative to the current
-directory, then stored as repo-relative POSIX paths. A leading `/` still means
-from the repository root.
+Every command resolves the git work-tree root, so it can run from any directory inside the repository. `PATH` arguments are read relative to the current directory, then stored as repo-relative POSIX paths. A leading `/` still means from the repository root.
 
 | Command | What it does |
 | --- | --- |
@@ -91,8 +76,7 @@ from the repository root.
 
 ## Configuration
 
-`.github/checkowners.yml`, every field optional, defaults shown. An unknown
-key exits 2 and names the line.
+`.github/checkowners.yml`, every field optional, defaults shown. An unknown key exits 2 and names the line.
 
 ```yaml
 analysis:
@@ -224,19 +208,9 @@ historical_failures:
     respect_review_load: true
 ```
 
-`historical_failures` stays off unless `enabled` is true or `suggest` is run
-with `--historical-failures`. A match is a review lead, not a defect
-prediction. The index lives beside the ownership cache and does not change
-`ownership_score`.
+`historical_failures` stays off unless `enabled` is true or `suggest` is run with `--historical-failures`. A match is a review lead, not a defect prediction. The index lives beside the ownership cache and does not change `ownership_score`.
 
-`policy.drift` covers `stale` and `changed`, `unowned` covers `missing`,
-`unowned-file`, and `observed-unowned`, `single_expert` covers `single-expert`,
-and `invalid_owner` covers `invalid-owner`, `owner-permission`,
-`invisible-team`, `empty-team`, `file-size`, and `missing-codeowners`. With both set, `fail` decides
-the exit and `severity` is what the report shows. A path under `security.paths`
-blocks when its effective owner count is below `minimum_effective_owners`, when
-it has no declared owner, or when no owner is `stable`. The token is never read
-from this committed file: `github.token` is rejected, so set `GITHUB_TOKEN`.
+`policy.drift` covers `stale` and `changed`, `unowned` covers `missing`, `unowned-file`, and `observed-unowned`, `single_expert` covers `single-expert`, and `invalid_owner` covers `invalid-owner`, `owner-permission`, `invisible-team`, `empty-team`, `file-size`, and `missing-codeowners`. With both set, `fail` decides the exit and `severity` is what the report shows. A path under `security.paths` blocks when its effective owner count is below `minimum_effective_owners`, when it has no declared owner, or when no owner is `stable`. The token is never read from this committed file: `github.token` is rejected, so set `GITHUB_TOKEN`.
 
 ### Environment variables
 
@@ -254,17 +228,11 @@ from this committed file: `github.token` is rejected, so set `GITHUB_TOKEN`.
 
 ## Determinism
 
-Scoring is a pure function of the repository, the commit, and the config.
-Recency and decay age against one resolved instant, never the wall clock:
-`--as-of`, then `SOURCE_DATE_EPOCH`, then the HEAD committer timestamp. JSON
-carries `head_sha` and `generated_at`, and `git log` is pinned to that instant,
-so the same commit scored twice is byte identical.
+Scoring is a pure function of the repository, the commit, and the config. Recency and decay age against one resolved instant, never the wall clock: `--as-of`, then `SOURCE_DATE_EPOCH`, then the HEAD committer timestamp. JSON carries `head_sha` and `generated_at`, and `git log` is pinned to that instant, so the same commit scored twice is byte identical.
 
 ## Identity
 
-A `.mailmap` at the repository root is the cheapest accuracy fix: git already
-collapses one person's addresses, and checkOwners applies that first, offline.
-Commit emails then become GitHub `@handles` in this order:
+A `.mailmap` at the repository root is the cheapest accuracy fix: git already collapses one person's addresses, and checkOwners applies that first, offline. Commit emails then become GitHub `@handles` in this order:
 
 1. An entry under `identities`, which wins over everything below.
 2. `.mailmap`, unless `identity.mailmap` is false.
@@ -273,22 +241,13 @@ Commit emails then become GitHub `@handles` in this order:
 5. The commit author login, when GitHub linked the commit to an account.
 6. The GitHub user-search API, which needs a token and can attach the wrong account.
 
-`--offline` or an empty token skips the last two steps. Evidence quality is
-scaled once per fresh analyze: `1.0` for a certain link, `0.75` for an
-unresolved email, `0.5` for a search hit.
+`--offline` or an empty token skips the last two steps. Evidence quality is scaled once per fresh analyze: `1.0` for a certain link, `0.75` for an unresolved email, `0.5` for a search hit.
 
-Each owner carries a `contributor_status` of `active`, `inactive`, `unknown`,
-`former`, `bot`, or `external`. `contributors.roster` wins, then a bot account
-type, then organization membership, then commit age; only the roster assigns
-`former`. `identity audit` lists probable duplicates, `identity merge LEFT RIGHT
-INTO` records a merge, and `identity unmerge LEFT RIGHT` keeps a pair apart.
+Each owner carries a `contributor_status` of `active`, `inactive`, `unknown`, `former`, `bot`, or `external`. `contributors.roster` wins, then a bot account type, then organization membership, then commit age; only the roster assigns `former`. `identity audit` lists probable duplicates, `identity merge LEFT RIGHT INTO` records a merge, and `identity unmerge LEFT RIGHT` keeps a pair apart.
 
 ## Privacy controls
 
-These apply to terminal output, JSON, the graph export, the Action JSON, the job
-summary, and pull-request comments. `generate` and `sync` exit 2 under
-`anonymize`, `aggregate_only`, or `identity.mode: hashed`, because a CODEOWNERS
-file has to name accounts.
+These apply to terminal output, JSON, the graph export, the Action JSON, the job summary, and pull-request comments. `generate` and `sync` exit 2 under `anonymize`, `aggregate_only`, or `identity.mode: hashed`, because a CODEOWNERS file has to name accounts.
 
 | Setting | Effect |
 | --- | --- |
@@ -298,17 +257,11 @@ file has to name accounts.
 | `identity.mode` | `handle`, `email`, or `hashed` for how a person is named |
 | `contributors.exclude` | Drop those people from analysis, reports, and export |
 
-Addresses are stored as `email:` tokens in the cache. Changing
-`contributors.exclude`, `contributors.roster`, `identities`,
-`identity.do_not_merge`, `identity.negative_cache_ttl_days`, or
-`bots.additional` invalidates that cache; the presentation settings do not.
+Addresses are stored as `email:` tokens in the cache. Changing `contributors.exclude`, `contributors.roster`, `identities`, `identity.do_not_merge`, `identity.negative_cache_ttl_days`, or `bots.additional` invalidates that cache; the presentation settings do not.
 
 ## Drift
 
-`drift` compares the inferred map with the committed CODEOWNERS using real
-CODEOWNERS semantics: `*` within a segment, `**` across segments, a leading `/`
-anchored to the root, a trailing `/` matching directory contents, last match
-wins.
+`drift` compares the inferred map with the committed CODEOWNERS using real CODEOWNERS semantics: `*` within a segment, `**` across segments, a leading `/` anchored to the root, a trailing `/` matching directory contents, last match wins.
 
 | Category | Meaning |
 | --- | --- |
@@ -316,22 +269,11 @@ wins.
 | `stale` | A rule whose pattern matches no tracked file |
 | `changed` | A rule whose owners disagree with the inferred owners of its files |
 
-Owner comparison is case insensitive, and an owner-less rule counts as
-intentional coverage. When the comparison would be meaningless, for example raw
-emails against `@handle` rules, drift emits a note instead of a false positive.
+Owner comparison is case insensitive, and an owner-less rule counts as intentional coverage. When the comparison would be meaningless, for example raw emails against `@handle` rules, drift emits a note instead of a false positive.
 
-A rule whose owners contain `/` is a team rule. With a token, `github.org`, and
-`github.resolve_teams`, drift loads the organization team list once and reports
-the team as `aligned`, `partial-drift`, `unverifiable`, `invisible`, `empty`, or
-`nested`. `team_coverage` is the share of inferred handles who are members.
+A rule whose owners contain `/` is a team rule. With a token, `github.org`, and `github.resolve_teams`, drift loads the organization team list once and reports the team as `aligned`, `partial-drift`, `unverifiable`, `invisible`, `empty`, or `nested`. `team_coverage` is the share of inferred handles who are members.
 
-Severity weights `0.40 *` the non-overlap, `0.25 *` the capped confidence delta,
-`0.15 *` path criticality, `0.15` for a decayed entry, and `0.05` for a
-qualified owner count of 1, then takes the worst tier under
-`drift.severity_thresholds`; `drift.hysteresis_runs` holds a flip until the new
-tier repeats. `drift --fix-plan` prints suggested edits without writing the
-file, and a manual rule that disagrees with observed expertise is named for
-review rather than reported as `changed`.
+Severity weights `0.40 *` the non-overlap, `0.25 *` the capped confidence delta, `0.15 *` path criticality, `0.15` for a decayed entry, and `0.05` for a qualified owner count of 1, then takes the worst tier under `drift.severity_thresholds`; `drift.hysteresis_runs` holds a flip until the new tier repeats. `drift --fix-plan` prints suggested edits without writing the file, and a manual rule that disagrees with observed expertise is named for review rather than reported as `changed`.
 
 ## Exit codes
 
@@ -343,9 +285,7 @@ review rather than reported as `changed`.
 | 3 | Findings |
 | 4 | Git or GitHub integration failure |
 
-Every command uses these, and any non-zero status fails a CI step.
-`--exit-zero` turns 3 into 0 after the report is printed, and
-`--fail-on-drift` or `--no-fail-on-drift` forces `policy.drift.fail` for one run.
+Every command uses these, and any non-zero status fails a CI step. `--exit-zero` turns 3 into 0 after the report is printed, and `--fail-on-drift` or `--no-fail-on-drift` forces `policy.drift.fail` for one run.
 
 ## GitHub Actions
 
@@ -370,10 +310,7 @@ jobs:
 
 `@v0` tracks the latest 0.x. `@v0.7` tracks 0.7.x. `@v0.6` stays on 0.6.x. `@v0.7.0` is the pin.
 
-`fetch-depth: 0` is required: a shallow clone has no history to score. A
-comment needs `pull-requests: write`, a code scanning upload needs
-`security-events: write` with `upload_sarif: true`, and a check run needs
-`checks: write`. Fork pull requests skip the comment and use the job summary.
+`fetch-depth: 0` is required: a shallow clone has no history to score. A comment needs `pull-requests: write`, a code scanning upload needs `security-events: write` with `upload_sarif: true`, and a check run needs `checks: write`. Fork pull requests skip the comment and use the job summary.
 
 ### Inputs
 
@@ -399,21 +336,13 @@ comment needs `pull-requests: write`, a code scanning upload needs
 | `cache` | `"true"` | Cache pip downloads and `~/.checkowners` |
 | `artifact_name` | unique per job | Name of the uploaded reports artifact |
 
-The Action writes report files under the runner temp directory, not the
-checkout. Each invocation uploads a uniquely named artifact unless
-`artifact_name` is set.
+The Action writes report files under the runner temp directory, not the checkout. Each invocation uploads a uniquely named artifact unless `artifact_name` is set.
 
 ### Outputs
 
-`drift_summary`, `bus_factor_summary`, `decay_summary`, and `balance_summary`
-are bounded JSON, and `artifact_name` names the artifact holding the full
-payloads.
+`drift_summary`, `bus_factor_summary`, `decay_summary`, and `balance_summary` are bounded JSON, and `artifact_name` names the artifact holding the full payloads.
 
-`.github/workflows/checkowners.yml` is a reusable workflow that wraps the same
-Action with the same inputs except `install_spec`. Call it with
-`contents: read`. Grant `pull-requests: write` on the calling job when
-`comment_on_pr` is true, `security-events: write` when `upload_sarif` is true,
-and `checks: write` only if the checkOwners check run should be created.
+`.github/workflows/checkowners.yml` is a reusable workflow that wraps the same Action with the same inputs except `install_spec`. Call it with `contents: read`. Grant `pull-requests: write` on the calling job when `comment_on_pr` is true, `security-events: write` when `upload_sarif` is true, and `checks: write` only if the checkOwners check run should be created.
 
 ```yaml
 jobs:
@@ -438,17 +367,8 @@ repos:
 
 ## JSON contract
 
-Every `--json` command validates against
-[schemas/commands.schema.json](https://github.com/smusali/checkowners/blob/main/schemas/commands.schema.json),
-JSON Schema draft 2020-12, one definition per command under `#/$defs`. Each
-payload carries `checkowners_version`, `repository`, `head_sha`,
-`generated_at`, and the analysis completeness.
+Every `--json` command validates against [schemas/commands.schema.json](https://github.com/smusali/checkowners/blob/main/schemas/commands.schema.json), JSON Schema draft 2020-12, one definition per command under `#/$defs`. Each payload carries `checkowners_version`, `repository`, `head_sha`, `generated_at`, and the analysis completeness.
 
 ## Adopting on a large repository
 
-Run `checkowners audit` and read the findings, then `checkowners baseline
-create` to accept what is already there, then add the Action with the default
-policy, which blocks only invalid owners. Fix findings over time and turn
-`policy.drift.fail` on at the end. `suppressions` is the explicit,
-reason-required escape hatch for a finding that should stay, and writing a
-`.mailmap` first is the single biggest accuracy win.
+Run `checkowners audit` and read the findings, then `checkowners baseline create` to accept what is already there, then add the Action with the default policy, which blocks only invalid owners. Fix findings over time and turn `policy.drift.fail` on at the end. `suppressions` is the explicit, reason-required escape hatch for a finding that should stay, and writing a `.mailmap` first is the single biggest accuracy win.
